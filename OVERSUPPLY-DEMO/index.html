@@ -3,262 +3,294 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgriSlot | Quota-Based Cabbage Registration & Pre-Harvest Marketplace</title>
+  <title>AgriSlot v3 | Area Oversupply Monitor, Dynamic Rate & Farmer Priority System</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
   <!-- Top Navigation Bar -->
-  <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+  <header class="bg-emerald-950 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
-        <div class="bg-emerald-600 p-2 rounded-lg font-bold text-lg tracking-tight">AS</div>
+        <div class="bg-emerald-600 p-2 rounded-lg font-extrabold text-lg tracking-tight shadow-inner">AS</div>
         <div>
-          <h1 class="font-bold text-lg leading-tight">AgriSlot</h1>
-          <p class="text-xs text-emerald-200">Cabbage Harvest Quota & Pre-Harvest Marketplace</p>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg leading-tight">AgriSlot</h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-emerald-950 px-2 py-0.5 rounded-full">Farmer-First v3</span>
+          </div>
+          <p class="text-xs text-emerald-200 hidden sm:block">Location Oversupply Monitor, Dynamic ₱/kg Rate &amp; Priority Market Queue</p>
         </div>
       </div>
 
       <!-- Module Tabs -->
-      <nav class="flex items-center gap-1 sm:gap-2 bg-emerald-900/60 p-1 rounded-xl">
-        <button onclick="switchTab('farmer')" id="tab-farmer" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition bg-white text-emerald-900 shadow-sm">
-          1. Farmer Enrollment
+      <nav class="flex items-center gap-1 bg-emerald-900/70 p-1 rounded-xl overflow-x-auto">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-white text-emerald-950 shadow-sm whitespace-nowrap cursor-pointer">
+          1. Area Oversupply &amp; Rates
         </button>
-        <button onclick="switchTab('marketplace')" id="tab-marketplace" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition text-emerald-100 hover:bg-emerald-700/60">
-          2. Pre-Harvest Market
+        <button onclick="switchTab('farmer')" id="tab-farmer" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-emerald-100 hover:bg-emerald-800/60 whitespace-nowrap cursor-pointer">
+          2. Farmer Registration
         </button>
-        <button onclick="switchTab('admin')" id="tab-admin" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition text-emerald-100 hover:bg-emerald-700/60">
-          3. LGU Supply Monitor
+        <button onclick="switchTab('marketplace')" id="tab-marketplace" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-emerald-100 hover:bg-emerald-800/60 whitespace-nowrap cursor-pointer">
+          3. Priority Buyer Market
+        </button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-emerald-100 hover:bg-emerald-800/60 whitespace-nowrap cursor-pointer">
+          4. LGU / DA Cap Settings
         </button>
       </nav>
 
-      <button onclick="resetDemoData()" class="hidden md:inline-flex items-center gap-1.5 text-xs bg-emerald-700 hover:bg-emerald-600 px-3 py-1.5 rounded-lg border border-emerald-500/40 transition cursor-pointer">
-        Reset Demo Data
+      <button onclick="resetDemoData()" class="hidden lg:inline-flex items-center gap-1.5 text-xs bg-emerald-800 hover:bg-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-600/40 transition cursor-pointer">
+        Reset Demo
       </button>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1">
 
     <!-- Top KPI Summary Strip -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8" id="kpi-strip">
-      <!-- Populated by JS -->
-    </section>
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8" id="kpi-strip"></section>
 
     <!-- ========================================================= -->
-    <!-- VIEW 1: FARMER CROP REGISTRATION ("ENROLLMENT" MODULE)    -->
+    <!-- VIEW 1: LOCATION OVERSUPPLY MONITOR & LIVE CROP RATES     -->
     <!-- ========================================================= -->
-    <div id="view-farmer" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-8">
-      <!-- Left: Registration Form -->
-      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-fit">
-        <div class="border-b border-slate-100 pb-4 mb-5">
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Farmer Portal</span>
-          <h2 class="text-xl font-bold text-slate-900 mt-2">Enroll Cabbage Harvest Slot</h2>
-          <p class="text-sm text-slate-500 mt-1">Select a target harvest week. Each week has a demand cap to prevent market oversupply.</p>
+    <div id="view-dashboard" class="view-section space-y-8">
+      <!-- Location / Area Quota Cards -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Regional Early-Warning Dashboard</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-2">Monthly Supply Monitor per Location (Pilot Caps)</h2>
+            <p class="text-sm text-slate-500">Tracks which municipality is nearing or exceeding its monthly target supply (e.g., 10,000 kg pilot cap) to prevent price crashes and vegetable dumping.</p>
+          </div>
+          <div class="text-xs bg-slate-100 text-slate-600 px-3.5 py-2 rounded-xl border border-slate-200 max-w-xs">
+            <strong>Data Basis:</strong> Based on PSA Cordillera &amp; DA-BAPTC trading volume benchmarks (scaled to LGU pilot cluster caps).
+          </div>
         </div>
 
-        <form id="enrollment-form" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Farmer / Cooperative Name</label>
-            <input type="text" id="farmerName" required placeholder="e.g., Juan Dela Cruz (Atok Coop)"
-              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Municipality / Origin</label>
-              <select id="farmOrigin" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
-                <option value="Atok, Benguet">Atok, Benguet</option>
-                <option value="Buguias, Benguet">Buguias, Benguet</option>
-                <option value="Mankayan, Benguet">Mankayan, Benguet</option>
-                <option value="La Trinidad, Benguet">La Trinidad, Benguet</option>
-                <option value="Bauko, Mt. Province">Bauko, Mt. Province</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Cabbage Variety</label>
-              <select id="cropVariety" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
-                <option value="Scorpio (Green Ball)">Scorpio (Green Ball)</option>
-                <option value="Rare Ball">Rare Ball</option>
-                <option value="Wonder Ball">Wonder Ball</option>
-                <option value="Red Cabbage">Red Cabbage</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">Target Harvest Schedule ("Slot")</label>
-            <select id="targetWeek" onchange="checkLiveQuota()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
-              <!-- Options populated by JS -->
-            </select>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Estimated Yield (kg)</label>
-              <input type="number" id="yieldKg" min="50" max="10000" step="50" value="500" oninput="checkLiveQuota()" required
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-slate-700 mb-1">Farmgate Price (PHP/kg)</label>
-              <input type="number" id="pricePerKg" min="5" max="200" value="28" required
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-            </div>
-          </div>
-
-          <!-- Real-Time Slot Threshold Alert Box -->
-          <div id="quota-feedback" class="rounded-xl p-3.5 text-sm border transition-all">
-            <!-- Populated dynamically by JS -->
-          </div>
-
-          <button type="submit" id="submit-enroll-btn"
-            class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl shadow-sm transition cursor-pointer">
-            Confirm Harvest Slot Registration
-          </button>
-        </form>
+        <div id="location-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
       </div>
 
-      <!-- Right: Available Harvest Schedules (Like Class Sections in Enrollment) -->
-      <div class="lg:col-span-7 space-y-6">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-lg font-bold text-slate-900">Harvest Week Quota Schedule</h3>
-              <p class="text-sm text-slate-500">Live demand caps set by LGU/Market projections. Closed/Full slots risk price drops.</p>
-            </div>
-            <span class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">Cycle: Dec 2026</span>
+      <!-- Live Vegetable Rate Table (Dynamic Pricing + Farmer Priority Rules) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">Farmer-Protected Dynamic Pricing</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-2">Current Vegetable Rates (₱ per Kilo) &amp; Priority Tier</h3>
+            <p class="text-sm text-slate-500">When supply in a location rises, the suggested rate adjusts slightly downward (never below the farmer floor price), and those farmers automatically get <strong>#1 Market Priority</strong>.</p>
           </div>
-
-          <div id="schedule-cards" class="space-y-4">
+          <select id="rate-location-filter" onchange="renderDashboard()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium bg-white">
             <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <!-- Recent Farmer Registrations Log -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-          <h3 class="text-lg font-bold text-slate-900 mb-3">Enrolled Farm Batches</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
-                  <th class="py-2.5 pr-3">Batch ID</th>
-                  <th class="py-2.5 px-3">Farmer / Origin</th>
-                  <th class="py-2.5 px-3">Harvest Week</th>
-                  <th class="py-2.5 px-3">Enrolled Volume</th>
-                  <th class="py-2.5 pl-3">Quota Status</th>
-                </tr>
-              </thead>
-              <tbody id="enrolled-table-body" class="divide-y divide-slate-100">
-                <!-- Populated by JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================================================= -->
-    <!-- VIEW 2: PRE-HARVEST MARKETPLACE (BUYER PORTAL)            -->
-    <!-- ========================================================= -->
-    <div id="view-marketplace" class="view-section hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">Wholesale & Institutional Buyer Portal</span>
-          <h2 class="text-xl font-bold text-slate-900 mt-2">Pre-Harvest Cabbage Marketplace</h2>
-          <p class="text-sm text-slate-500">Reserve upcoming harvests directly from enrolled farmers before harvest week begins.</p>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <label class="text-sm font-medium text-slate-600">Filter Schedule:</label>
-          <select id="market-week-filter" onchange="renderMarketplace()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
-            <option value="ALL">All Harvest Weeks</option>
           </select>
         </div>
-      </div>
 
-      <!-- Marketplace Listing Grid -->
-      <div id="marketplace-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <!-- Populated by JS -->
-      </div>
-
-      <!-- Pre-Harvest Reservation Log -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <h3 class="text-lg font-bold text-slate-900 mb-3">Confirmed Pre-Harvest Buyer Reservations</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
-                <th class="py-2.5 pr-3">Order ID</th>
-                <th class="py-2.5 px-3">Buyer / Institution</th>
-                <th class="py-2.5 px-3">Source Farm</th>
-                <th class="py-2.5 px-3">Harvest Week</th>
-                <th class="py-2.5 px-3">Reserved Qty</th>
-                <th class="py-2.5 px-3">Total Value</th>
-                <th class="py-2.5 pl-3">Status</th>
+                <th class="py-3 pr-3">Vegetable (Gulay)</th>
+                <th class="py-3 px-3">Base Rate</th>
+                <th class="py-3 px-3">Current Adjusted Rate</th>
+                <th class="py-3 px-3">Protected Floor Price</th>
+                <th class="py-3 px-3">Area Supply Load</th>
+                <th class="py-3 pl-3">Farmer Market Status</th>
               </tr>
             </thead>
-            <tbody id="orders-table-body" class="divide-y divide-slate-100">
-              <!-- Populated by JS -->
-            </tbody>
+            <tbody id="live-rates-tbody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
     </div>
 
     <!-- ========================================================= -->
-    <!-- VIEW 3: LGU / ADMIN OVERSUPPLY ANALYTICS MONITOR          -->
+    <!-- VIEW 2: FARMER REGISTRATION & AUTO-RATE / PRIORITY CALC   -->
+    <!-- ========================================================= -->
+    <div id="view-farmer" class="view-section hidden grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- Left: Farmer Form -->
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-fit">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Farmer &amp; Coop Portal</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-2">Register Harvest Volume</h2>
+          <p class="text-sm text-slate-500 mt-1">Select your location and vegetable. AgriSlot automatically computes your fair ₱/kg rate and assigns <strong>Priority Market Placement</strong> if your area has high supply.</p>
+        </div>
+
+        <form id="enrollment-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Farmer / Cooperative Name</label>
+            <input type="text" id="farmerName" required placeholder="e.g., Mang Juan / Atok Farmers Coop"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Location / Municipality</label>
+              <select id="farmLocation" onchange="updateFarmerPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Vegetable (Gulay)</label>
+              <select id="farmCrop" onchange="updateFarmerPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Harvest Volume (kg)</label>
+              <input type="number" id="yieldKg" min="50" max="15000" step="50" value="1000" oninput="updateFarmerPreview()" required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Farmer Cost (₱/kg)</label>
+              <input type="number" id="costPerKg" min="2" max="150" value="12" oninput="updateFarmerPreview()" required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <!-- Dynamic Rate & Farmer Priority Preview Card -->
+          <div id="farmer-rate-preview" class="rounded-xl p-4 border transition-all space-y-2"></div>
+
+          <button type="submit"
+            class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl shadow-sm transition cursor-pointer">
+            Submit Harvest &amp; Claim Market Slot
+          </button>
+        </form>
+      </div>
+
+      <!-- Right: Registered Farmer Batches Ranked by Priority -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Registered Farmer Harvests (Sorted by Market Priority)</h3>
+            <p class="text-sm text-slate-500">High-supply / oversupply areas get boosted to the top of the buyer &amp; KADIWA queue so farmers sell first.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-2.5 pr-2">Priority</th>
+                <th class="py-2.5 px-2">Farmer &amp; Location</th>
+                <th class="py-2.5 px-2">Crop &amp; Volume</th>
+                <th class="py-2.5 px-2">Rate (₱/kg)</th>
+                <th class="py-2.5 pl-2">Est. Net Profit</th>
+              </tr>
+            </thead>
+            <tbody id="farmer-batches-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: PRIORITY BUYER MARKETPLACE                        -->
+    <!-- ========================================================= -->
+    <div id="view-marketplace" class="view-section hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">Priority Farmer Matching</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-2">Wholesale &amp; KADIWA Priority Market</h2>
+          <p class="text-sm text-slate-500">Batches from high-supply areas appear <strong>first</strong> with discounted volume rates—helping buyers save while ensuring farmers never dump unsold crops.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-semibold text-slate-600">Filter Location:</label>
+          <select id="market-loc-filter" onchange="renderMarketplace()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="ALL">All Locations</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Priority-Sorted Marketplace Cards -->
+      <div id="marketplace-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+      <!-- Confirmed Buyer Orders Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Confirmed Buyer &amp; KADIWA Reservations</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-2.5 pr-3">Order ID</th>
+                <th class="py-2.5 px-3">Buyer / Institution</th>
+                <th class="py-2.5 px-3">Farmer &amp; Location</th>
+                <th class="py-2.5 px-3">Crop &amp; Qty</th>
+                <th class="py-2.5 px-3">Agreed Rate</th>
+                <th class="py-2.5 pl-3">Total Payout to Farmer</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: LGU / DA LOCATION QUOTA & RATE CONTROLS           -->
     <!-- ========================================================= -->
     <div id="view-admin" class="view-section hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
           <div>
-            <span class="text-xs font-semibold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">Department of Agriculture / LGU View</span>
-            <h2 class="text-xl font-bold text-slate-900 mt-2">Regional Supply-Demand Balance & Quota Control</h2>
-            <p class="text-sm text-slate-500">Adjust weekly demand caps to simulate market shifts and observe oversupply mitigation alerts.</p>
+            <span class="text-xs font-semibold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">LGU / Department of Agriculture Settings</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-2">Adjust Monthly Location Quotas &amp; Base Vegetable Rates</h2>
+            <p class="text-sm text-slate-500">Test how changing a location's monthly supply cap (e.g., 10,000 kg) automatically triggers oversupply alerts, rate discounts, and farmer market priority.</p>
           </div>
-          <button onclick="resetDemoData()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-xl cursor-pointer">
-            Reset Default Simulation Data
+          <button onclick="resetDemoData()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl cursor-pointer">
+            Reset Default Data
           </button>
         </div>
 
-        <div id="admin-quota-controls" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <!-- Populated by JS -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <!-- Location Monthly Quotas -->
+          <div>
+            <h3 class="font-bold text-slate-900 mb-3">1. Monthly Supply Cap per Area (kg)</h3>
+            <div id="admin-locations-list" class="space-y-3"></div>
+          </div>
+
+          <!-- Crop Base Rates & Protected Floor Prices -->
+          <div>
+            <h3 class="font-bold text-slate-900 mb-3">2. Vegetable Base Rates &amp; Farmer Floor Prices (₱/kg)</h3>
+            <div id="admin-crops-list" class="space-y-3"></div>
+          </div>
         </div>
       </div>
     </div>
 
   </main>
 
-  <!-- Reservation Modal -->
+  <!-- Buyer Reservation Modal -->
   <div id="reserve-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-      <h3 class="text-lg font-bold text-slate-900">Reserve Pre-Harvest Supply</h3>
+      <h3 class="text-lg font-bold text-slate-900">Reserve Priority Harvest Supply</h3>
       <p id="modal-listing-info" class="text-sm text-slate-500 mt-1"></p>
 
       <form id="reserve-form" class="mt-4 space-y-4">
         <input type="hidden" id="modal-batch-id" />
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Buyer / Business Name</label>
-          <input type="text" id="buyerName" required placeholder="e.g., Baguio Trading Post Wholesaler"
+          <label class="block text-sm font-medium text-slate-700 mb-1">Buyer / Trader / KADIWA Hub</label>
+          <input type="text" id="buyerName" required placeholder="e.g., La Trinidad Wholesaler / DA KADIWA Truck"
             class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Quantity to Reserve (kg)</label>
-          <input type="number" id="reserveQty" min="50" step="50" required
+          <label class="block text-sm font-medium text-slate-700 mb-1">Quantity to Buy (kg)</label>
+          <input type="number" id="reserveQty" min="50" step="50" oninput="updateModalPayout()" required
             class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
           <p id="modal-max-hint" class="text-xs text-slate-500 mt-1"></p>
         </div>
+        <div id="modal-payout-box" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900"></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeReserveModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
             Cancel
           </button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer">
-            Lock Pre-Harvest Order
+            Confirm Purchase
           </button>
         </div>
       </form>
@@ -270,172 +302,260 @@
 
   <script>
     // =========================================================
-    // INITIAL MOCK DATASET (Stored in localStorage for persistence)
+    // INITIAL DATA: LOCATIONS (WITH MONTHLY CAPS) & CROPS (₱/KG)
     // =========================================================
     const DEFAULT_DATA = {
-      weeks: [
-        { id: "W1", label: "Week 1 (Dec 1 – Dec 7, 2026)", demandCapKg: 2500 },
-        { id: "W2", label: "Week 2 (Dec 8 – Dec 14, 2026)", demandCapKg: 2500 },
-        { id: "W3", label: "Week 3 (Dec 15 – Dec 21, 2026)", demandCapKg: 3000 },
-        { id: "W4", label: "Week 4 (Dec 22 – Dec 28, 2026)", demandCapKg: 3000 }
+      locations: [
+        {
+          id: "LOC-BENGUET-ATOK",
+          name: "Atok, Benguet",
+          province: "Benguet",
+          monthlyCapKg: 10000,
+          note: "Highland Cabbage & Potato Cluster"
+        },
+        {
+          id: "LOC-BENGUET-TUBLAY",
+          name: "Tublay, Benguet",
+          province: "Benguet",
+          monthlyCapKg: 10000,
+          note: "High-risk glut zone (Aug 2026 dumping reference)"
+        },
+        {
+          id: "LOC-BENGUET-BUGUIAS",
+          name: "Buguias, Benguet",
+          province: "Benguet",
+          monthlyCapKg: 12000,
+          note: "Major Carrot & Cabbage Corridor"
+        },
+        {
+          id: "LOC-MTPROV-BAUKO",
+          name: "Bauko, Mt. Province",
+          province: "Mountain Province",
+          monthlyCapKg: 8000,
+          note: "Cordillera Highland Vegetable Partner"
+        }
       ],
-      enrollments: [
+      crops: [
+        { id: "CROP-CAB", name: "Cabbage (Repolyo)", baseRatePhp: 25, floorRatePhp: 15 },
+        { id: "CROP-CAR", name: "Carrots", baseRatePhp: 32, floorRatePhp: 18 },
+        { id: "CROP-POT", name: "Potatoes (Patatas)", baseRatePhp: 38, floorRatePhp: 22 },
+        { id: "CROP-WOM", name: "Chinese Cabbage (Wombok)", baseRatePhp: 22, floorRatePhp: 13 }
+      ],
+      batches: [
         {
-          batchId: "CAB-101",
-          farmerName: "Benguet Highland Coop",
-          origin: "Atok, Benguet",
-          variety: "Scorpio (Green Ball)",
-          weekId: "W1",
-          enrolledKg: 1800,
+          batchId: "FRM-101",
+          farmerName: "Tublay Highland Farmers Coop",
+          locationId: "LOC-BENGUET-TUBLAY",
+          cropId: "CROP-CAB",
+          yieldKg: 6500,
+          reservedKg: 2000,
+          costPerKg: 11
+        },
+        {
+          batchId: "FRM-102",
+          farmerName: "Kuya Berting & Tublay Growers",
+          locationId: "LOC-BENGUET-TUBLAY",
+          cropId: "CROP-CAR",
+          yieldKg: 4800,
+          reservedKg: 1000,
+          costPerKg: 14
+        },
+        {
+          batchId: "FRM-103",
+          farmerName: "Atok Central Agri-Coop",
+          locationId: "LOC-BENGUET-ATOK",
+          cropId: "CROP-CAB",
+          yieldKg: 5200,
+          reservedKg: 2500,
+          costPerKg: 12
+        },
+        {
+          batchId: "FRM-104",
+          farmerName: "Elena Taguba (Atok Farm)",
+          locationId: "LOC-BENGUET-ATOK",
+          cropId: "CROP-POT",
+          yieldKg: 3100,
           reservedKg: 1200,
-          pricePerKg: 26,
-          status: "Within Quota"
+          costPerKg: 18
         },
         {
-          batchId: "CAB-102",
+          batchId: "FRM-105",
           farmerName: "Mateo Kiblasen",
-          origin: "Buguias, Benguet",
-          variety: "Rare Ball",
-          weekId: "W1",
-          enrolledKg: 700,
-          reservedKg: 500,
-          pricePerKg: 25,
-          status: "Within Quota"
+          locationId: "LOC-BENGUET-BUGUIAS",
+          cropId: "CROP-CAR",
+          yieldKg: 5500,
+          reservedKg: 3000,
+          costPerKg: 14
         },
         {
-          batchId: "CAB-103",
-          farmerName: "Elena Taguba",
-          origin: "Mankayan, Benguet",
-          variety: "Scorpio (Green Ball)",
-          weekId: "W2",
-          enrolledKg: 1400,
-          reservedKg: 600,
-          pricePerKg: 28,
-          status: "Within Quota"
-        },
-        {
-          batchId: "CAB-104",
-          farmerName: "Northern Cordillera Growers",
-          origin: "La Trinidad, Benguet",
-          variety: "Wonder Ball",
-          weekId: "W3",
-          enrolledKg: 900,
-          reservedKg: 300,
-          pricePerKg: 30,
-          status: "Within Quota"
+          batchId: "FRM-106",
+          farmerName: "Bauko Highland Collective",
+          locationId: "LOC-MTPROV-BAUKO",
+          cropId: "CROP-WOM",
+          yieldKg: 3400,
+          reservedKg: 1500,
+          costPerKg: 10
         }
       ],
       orders: [
         {
-          orderId: "ORD-501",
-          buyerName: "Balintawak Market Traders Assoc.",
-          batchId: "CAB-101",
-          farmerName: "Benguet Highland Coop",
-          weekId: "W1",
-          qtyKg: 1200,
-          totalPhp: 31200,
-          status: "Confirmed (Pre-Harvest)"
+          orderId: "ORD-801",
+          buyerName: "DA KADIWA Direct Metro Truck",
+          batchId: "FRM-101",
+          farmerName: "Tublay Highland Farmers Coop",
+          locationName: "Tublay, Benguet",
+          cropName: "Cabbage (Repolyo)",
+          qtyKg: 2000,
+          ratePhp: 19,
+          totalPhp: 38000
         },
         {
-          orderId: "ORD-502",
-          buyerName: "FreshMart Supermarket Chain",
-          batchId: "CAB-103",
-          farmerName: "Elena Taguba",
-          weekId: "W2",
-          qtyKg: 600,
-          totalPhp: 16800,
-          status: "Confirmed (Pre-Harvest)"
+          orderId: "ORD-802",
+          buyerName: "Baguio Trading Post Wholesaler",
+          batchId: "FRM-103",
+          farmerName: "Atok Central Agri-Coop",
+          locationName: "Atok, Benguet",
+          cropName: "Cabbage (Repolyo)",
+          qtyKg: 2500,
+          ratePhp: 22,
+          totalPhp: 55000
         }
       ]
     };
 
-    let state = JSON.parse(localStorage.getItem("agrislot_state")) || structuredClone(DEFAULT_DATA);
+    let state = JSON.parse(localStorage.getItem("agrislot_v3_state")) || structuredClone(DEFAULT_DATA);
 
     function saveState() {
-      localStorage.setItem("agrislot_state", JSON.stringify(state));
+      localStorage.setItem("agrislot_v3_state", JSON.stringify(state));
     }
 
     function resetDemoData() {
       state = structuredClone(DEFAULT_DATA);
       saveState();
       renderAll();
-      showToast("Demo simulation data reset to default.");
+      showToast("Demo data reset to default values.");
     }
 
     // =========================================================
-    // HELPER CALCULATIONS (CORE QUOTA & OVERSUPPLY ALGORITHM)
+    // CORE PRICING & FARMER PRIORITY ALGORITHM
     // =========================================================
-    function getWeekEnrolledKg(weekId) {
-      return state.enrollments
-        .filter(e => e.weekId === weekId)
-        .reduce((sum, item) => sum + item.enrolledKg, 0);
+    function getLocationTotalKg(locationId) {
+      return state.batches
+        .filter(b => b.locationId === locationId)
+        .reduce((sum, b) => sum + b.yieldKg, 0);
     }
 
-    function getWeekLabel(weekId) {
-      const w = state.weeks.find(item => item.id === weekId);
-      return w ? w.label : weekId;
+    /**
+     * Computes dynamic rate (₱/kg) and Farmer Market Priority based on area supply load:
+     * - < 75% of area monthly cap: Standard Rate (100% base), Normal Queue
+     * - 75% to 100% of area cap: -12% Volume Rate (protected above floor), High Priority (#2)
+     * - > 100% (OVERSUPPLY): -24% Rescue Rate (protected above floor), #1 TOP PRIORITY in Market & KADIWA
+     */
+    function calculateDynamicPricing(locationId, cropId, extraKg = 0) {
+      const loc = state.locations.find(l => l.id === locationId);
+      const crop = state.crops.find(c => c.id === cropId);
+      const totalSupply = getLocationTotalKg(locationId) + extraKg;
+      const ratio = totalSupply / loc.monthlyCapKg;
+      const pct = Math.round(ratio * 100);
+
+      let discountFactor = 1.0;
+      let priorityRank = 3;
+      let priorityLabel = "Standard Queue";
+      let statusLabel = "Balanced Supply";
+      let badgeClass = "bg-emerald-100 text-emerald-800";
+
+      if (ratio > 1.0) {
+        discountFactor = 0.76; // 24% lower rate to clear glut fast, but never below floorRatePhp
+        priorityRank = 1;
+        priorityLabel = "★ #1 TOP MARKET PRIORITY";
+        statusLabel = "OVERSUPPLY ALERT";
+        badgeClass = "bg-red-100 text-red-800";
+      } else if (ratio >= 0.75) {
+        discountFactor = 0.88; // 12% lower rate as supply builds up
+        priorityRank = 2;
+        priorityLabel = "⚡ #2 HIGH MARKET PRIORITY";
+        statusLabel = "High Supply (Near Cap)";
+        badgeClass = "bg-amber-100 text-amber-800";
+      }
+
+      const rawAdjusted = Math.round(crop.baseRatePhp * discountFactor);
+      const finalRatePhp = Math.max(crop.floorRatePhp, rawAdjusted);
+
+      return {
+        loc,
+        crop,
+        totalSupply,
+        pct,
+        isOversupply: ratio > 1.0,
+        isHighSupply: ratio >= 0.75,
+        finalRatePhp,
+        priorityRank,
+        priorityLabel,
+        statusLabel,
+        badgeClass
+      };
     }
 
     function showToast(msg) {
       const toast = document.getElementById("toast");
       toast.textContent = msg;
       toast.classList.remove("hidden");
-      setTimeout(() => toast.classList.add("hidden"), 3200);
+      setTimeout(() => toast.classList.add("hidden"), 3400);
     }
 
-    // =========================================================
-    // NAVIGATION TABS
-    // =========================================================
     function switchTab(tabName) {
       document.querySelectorAll(".view-section").forEach(el => el.classList.add("hidden"));
       document.getElementById(`view-${tabName}`).classList.remove("hidden");
 
       document.querySelectorAll(".nav-btn").forEach(btn => {
-        btn.classList.remove("bg-white", "text-emerald-900", "shadow-sm");
+        btn.classList.remove("bg-white", "text-emerald-950", "shadow-sm");
         btn.classList.add("text-emerald-100");
       });
       const activeBtn = document.getElementById(`tab-${tabName}`);
-      activeBtn.classList.add("bg-white", "text-emerald-900", "shadow-sm");
+      activeBtn.classList.add("bg-white", "text-emerald-950", "shadow-sm");
       activeBtn.classList.remove("text-emerald-100");
     }
 
     // =========================================================
-    // RENDER KPI CARDS
+    // RENDER TOP KPI STRIP
     // =========================================================
     function renderKPIs() {
-      const totalEnrolled = state.enrollments.reduce((s, e) => s + e.enrolledKg, 0);
-      const totalCap = state.weeks.reduce((s, w) => s + w.demandCapKg, 0);
-      const totalReserved = state.enrollments.reduce((s, e) => s + e.reservedKg, 0);
-      const oversupplyWeeks = state.weeks.filter(w => getWeekEnrolledKg(w.id) > w.demandCapKg).length;
+      const totalSupply = state.batches.reduce((s, b) => s + b.yieldKg, 0);
+      const totalCap = state.locations.reduce((s, l) => s + l.monthlyCapKg, 0);
+      const oversupplyAreas = state.locations.filter(l => getLocationTotalKg(l.id) > l.monthlyCapKg);
+      const priorityBatches = state.batches.filter(b => {
+        const info = calculateDynamicPricing(b.locationId, b.cropId);
+        return info.priorityRank <= 2 && (b.yieldKg - b.reservedKg) > 0;
+      });
 
       const kpis = [
         {
-          title: "Total Enrolled Supply",
-          value: `${totalEnrolled.toLocaleString()} kg`,
-          sub: `Out of ${totalCap.toLocaleString()} kg regional cap`,
-          badge: `${Math.round((totalEnrolled / totalCap) * 100)}% Utilized`,
-          badgeColor: "bg-emerald-100 text-emerald-800"
+          title: "Areas in Oversupply Alert",
+          value: `${oversupplyAreas.length} Location(s)`,
+          sub: oversupplyAreas.length > 0 ? oversupplyAreas.map(a => a.name).join(", ") : "All municipalities within cap",
+          badge: oversupplyAreas.length > 0 ? "Alert Active" : "Normal",
+          badgeColor: oversupplyAreas.length > 0 ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"
         },
         {
-          title: "Pre-Harvest Locked Orders",
-          value: `${totalReserved.toLocaleString()} kg`,
-          sub: `${totalEnrolled > 0 ? Math.round((totalReserved / totalEnrolled) * 100) : 0}% of enrolled harvest pre-sold`,
-          badge: "Direct B2B",
-          badgeColor: "bg-blue-100 text-blue-800"
-        },
-        {
-          title: "Active Enrolled Batches",
-          value: `${state.enrollments.length} Farms`,
-          sub: "Across 4 weekly harvest windows",
-          badge: "Verified",
+          title: "Total Regional Vegetable Supply",
+          value: `${totalSupply.toLocaleString()} kg`,
+          sub: `Out of ${totalCap.toLocaleString()} kg combined monthly cap`,
+          badge: `${Math.round((totalSupply / totalCap) * 100)}% Load`,
           badgeColor: "bg-slate-100 text-slate-700"
         },
         {
-          title: "Oversupply Risk Alerts",
-          value: `${oversupplyWeeks} Week(s)`,
-          sub: oversupplyWeeks > 0 ? "Action needed: Shift planting slots" : "Supply balanced with market demand",
-          badge: oversupplyWeeks > 0 ? "Warning" : "Optimal",
-          badgeColor: oversupplyWeeks > 0 ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"
+          title: "Priority-Boosted Farmer Batches",
+          value: `${priorityBatches.length} Batches`,
+          sub: "Placed #1 in buyer & KADIWA queue",
+          badge: "Farmer Protected",
+          badgeColor: "bg-amber-100 text-amber-800"
+        },
+        {
+          title: "Minimum Farmer Floor Protection",
+          value: "100% Enforced",
+          sub: "Rates never drop below ₱13–₱22/kg floor",
+          badge: "No ₱2/kg Crash",
+          badgeColor: "bg-emerald-100 text-emerald-800"
         }
       ];
 
@@ -446,127 +566,202 @@
             <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${k.badgeColor}">${k.badge}</span>
           </div>
           <div class="text-2xl font-bold text-slate-900 mt-2">${k.value}</div>
-          <p class="text-xs text-slate-500 mt-1">${k.sub}</p>
+          <p class="text-xs text-slate-500 mt-1 truncate">${k.sub}</p>
         </div>
       `).join("");
     }
 
     // =========================================================
-    // RENDER FARMER ENROLLMENT VIEW & LIVE QUOTA CHECKER
+    // VIEW 1: RENDER AREA OVERSUPPLY MONITOR & LIVE CROP RATES
     // =========================================================
-    function populateWeekDropdowns() {
-      const targetSelect = document.getElementById("targetWeek");
-      const currentVal = targetSelect.value || "W2";
+    function renderDashboard() {
+      // 1. Location Oversupply Cards
+      const locGrid = document.getElementById("location-cards-grid");
+      locGrid.innerHTML = state.locations.map(loc => {
+        const usedKg = getLocationTotalKg(loc.id);
+        const rawPct = Math.round((usedKg / loc.monthlyCapKg) * 100);
+        const barPct = Math.min(100, rawPct);
+        const isOver = usedKg > loc.monthlyCapKg;
+        const isHigh = rawPct >= 75 && !isOver;
 
-      targetSelect.innerHTML = state.weeks.map(w => {
-        const used = getWeekEnrolledKg(w.id);
-        const rem = Math.max(0, w.demandCapKg - used);
-        const tag = used >= w.demandCapKg ? "[FULL - OVERSUPPLY RISK]" : `[${rem.toLocaleString()} kg slots left]`;
-        return `<option value="${w.id}">${w.label} ${tag}</option>`;
-      }).join("");
-      targetSelect.value = currentVal;
-
-      const filterSelect = document.getElementById("market-week-filter");
-      const filterVal = filterSelect.value || "ALL";
-      filterSelect.innerHTML = `<option value="ALL">All Harvest Weeks</option>` +
-        state.weeks.map(w => `<option value="${w.id}">${w.label}</option>`).join("");
-      filterSelect.value = filterVal;
-    }
-
-    function checkLiveQuota() {
-      const weekId = document.getElementById("targetWeek").value;
-      const inputKg = Number(document.getElementById("yieldKg").value) || 0;
-      const week = state.weeks.find(w => w.id === weekId);
-      const feedbackBox = document.getElementById("quota-feedback");
-      if (!week) return;
-
-      const currentUsed = getWeekEnrolledKg(weekId);
-      const projectedTotal = currentUsed + inputKg;
-      const pct = Math.round((projectedTotal / week.demandCapKg) * 100);
-
-      // Find best alternative week with lowest utilization
-      const bestAlt = [...state.weeks].sort((a, b) =>
-        (getWeekEnrolledKg(a.id) / a.demandCapKg) - (getWeekEnrolledKg(b.id) / b.demandCapKg)
-      )[0];
-
-      if (projectedTotal > week.demandCapKg) {
-        const excess = projectedTotal - week.demandCapKg;
-        feedbackBox.className = "rounded-xl p-3.5 text-sm border bg-red-50 border-red-200 text-red-800";
-        feedbackBox.innerHTML = `
-          <div class="font-bold">⚠️ Oversupply Alert (${pct}% of Demand Cap)</div>
-          <p class="text-xs mt-1">Adding <b>${inputKg.toLocaleString()} kg</b> exceeds ${week.id}'s cap by <b>${excess.toLocaleString()} kg</b>, risking farmgate price drops.</p>
-          <p class="text-xs mt-1.5 font-medium">💡 Recommendation: Shift planting/harvest to <b>${bestAlt.label}</b>.</p>
-        `;
-      } else if (pct >= 80) {
-        feedbackBox.className = "rounded-xl p-3.5 text-sm border bg-amber-50 border-amber-200 text-amber-800";
-        feedbackBox.innerHTML = `
-          <div class="font-bold">⚡ Near Capacity (${pct}% of Demand Cap)</div>
-          <p class="text-xs mt-1">This slot will reach ${projectedTotal.toLocaleString()} / ${week.demandCapKg.toLocaleString()} kg. Good timing before saturation.</p>
-        `;
-      } else {
-        feedbackBox.className = "rounded-xl p-3.5 text-sm border bg-emerald-50 border-emerald-200 text-emerald-800";
-        feedbackBox.innerHTML = `
-          <div class="font-bold">✅ Optimal Slot Available (${pct}% of Demand Cap)</div>
-          <p class="text-xs mt-1">Projected supply (${projectedTotal.toLocaleString()} / ${week.demandCapKg.toLocaleString()} kg) is safely within market demand.</p>
-        `;
-      }
-    }
-
-    function renderSchedules() {
-      const container = document.getElementById("schedule-cards");
-      container.innerHTML = state.weeks.map(w => {
-        const used = getWeekEnrolledKg(w.id);
-        const pct = Math.min(100, Math.round((used / w.demandCapKg) * 100));
-        const rawPct = Math.round((used / w.demandCapKg) * 100);
-        const isOver = used > w.demandCapKg;
-        const isFull = used === w.demandCapKg;
-
+        let borderClass = "border-slate-200";
         let barColor = "bg-emerald-600";
-        let statusBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Open (${w.demandCapKg - used} kg left)</span>`;
+        let badgeHtml = `<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Normal (${rawPct}%)</span>`;
+        let actionBanner = `<p class="text-xs text-slate-500 mt-2">Standard market rates active. Plenty of monthly quota buffer remaining.</p>`;
 
         if (isOver) {
+          borderClass = "border-red-300 bg-red-50/40";
           barColor = "bg-red-600";
-          statusBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800">Oversupply Risk (+${used - w.demandCapKg} kg)</span>`;
-        } else if (isFull) {
+          badgeHtml = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-800">⚠️ OVERSUPPLY (+${(usedKg - loc.monthlyCapKg).toLocaleString()} kg over cap)</span>`;
+          actionBanner = `
+            <div class="mt-2.5 p-2.5 rounded-xl bg-red-100/80 text-xs text-red-900 font-medium">
+              ★ <strong>Auto-Protection Active:</strong> Rates lowered slightly to attract buyers, and all <b>${loc.name}</b> farmers are automatically boosted to <strong>#1 Market Priority</strong>!
+            </div>
+          `;
+        } else if (isHigh) {
+          borderClass = "border-amber-300 bg-amber-50/30";
           barColor = "bg-amber-500";
-          statusBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Slot Full (100%)</span>`;
+          badgeHtml = `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">⚡ High Supply (${rawPct}% of Cap)</span>`;
+          actionBanner = `
+            <div class="mt-2.5 p-2 rounded-xl bg-amber-100/70 text-xs text-amber-900">
+              ⚡ <strong>Priority Boost Active:</strong> Slight volume discount applied; farmers placed in #2 Priority Buyer Queue.
+            </div>
+          `;
         }
 
         return `
-          <div class="border border-slate-200 rounded-xl p-4 hover:border-emerald-300 transition">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span class="font-semibold text-sm text-slate-900">${w.label}</span>
-              ${statusBadge}
+          <div class="rounded-2xl border ${borderClass} p-5 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">${loc.province}</span>
+                <h3 class="text-lg font-bold text-slate-900">${loc.name}</h3>
+                <p class="text-xs text-slate-500">${loc.note}</p>
+              </div>
+              ${badgeHtml}
             </div>
-            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
-              <div class="${barColor} h-3 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+
+            <div class="mt-4">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-600">Current Monthly Volume: <b>${usedKg.toLocaleString()} kg</b></span>
+                <span class="text-slate-600">Monthly Cap: <b>${loc.monthlyCapKg.toLocaleString()} kg</b></span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                <div class="${barColor} h-3 rounded-full transition-all duration-300" style="width: ${barPct}%"></div>
+              </div>
             </div>
-            <div class="flex justify-between text-xs text-slate-500 mt-1.5">
-              <span>Enrolled: <b>${used.toLocaleString()} kg</b></span>
-              <span>Demand Cap: <b>${w.demandCapKg.toLocaleString()} kg</b> (${rawPct}%)</span>
-            </div>
+
+            ${actionBanner}
           </div>
+        `;
+      }).join("");
+
+      // 2. Live Vegetable Rate Table for Selected Location
+      const selectedLocId = document.getElementById("rate-location-filter").value || state.locations[0].id;
+      const tbody = document.getElementById("live-rates-tbody");
+
+      tbody.innerHTML = state.crops.map(crop => {
+        const pricing = calculateDynamicPricing(selectedLocId, crop.id);
+        const diff = pricing.finalRatePhp - crop.baseRatePhp;
+
+        return `
+          <tr>
+            <td class="py-3.5 pr-3 font-bold text-slate-900">${crop.name}</td>
+            <td class="py-3.5 px-3 text-slate-500">₱${crop.baseRatePhp} / kg</td>
+            <td class="py-3.5 px-3">
+              <span class="text-base font-extrabold text-emerald-700">₱${pricing.finalRatePhp} / kg</span>
+              ${diff < 0 ? `<span class="ml-1.5 text-xs font-semibold text-amber-700">(${diff}₱ volume adj.)</span>` : `<span class="ml-1.5 text-xs text-slate-400">(Standard)</span>`}
+            </td>
+            <td class="py-3.5 px-3">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">Min ₱${crop.floorRatePhp} / kg</span>
+            </td>
+            <td class="py-3.5 px-3 text-xs font-semibold text-slate-700">${pricing.pct}% of ${pricing.loc.name} Cap</td>
+            <td class="py-3.5 pl-3">
+              <span class="px-2.5 py-1 text-xs font-bold rounded-full ${pricing.badgeClass}">${pricing.priorityLabel}</span>
+            </td>
+          </tr>
         `;
       }).join("");
     }
 
-    function renderEnrolledTable() {
-      const tbody = document.getElementById("enrolled-table-body");
-      tbody.innerHTML = state.enrollments.map(e => {
-        const badge = e.status === "Oversupply Flagged"
-          ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-700">${e.status}</span>`
-          : `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">${e.status}</span>`;
+    // =========================================================
+    // VIEW 2: FARMER REGISTRATION & LIVE PRIORITY PREVIEW
+    // =========================================================
+    function populateDropdowns() {
+      const rateLocFilter = document.getElementById("rate-location-filter");
+      const prevRateLoc = rateLocFilter.value || "LOC-BENGUET-TUBLAY";
+      rateLocFilter.innerHTML = state.locations.map(l => `<option value="${l.id}">${l.name} (${l.monthlyCapKg.toLocaleString()} kg cap)</option>`).join("");
+      rateLocFilter.value = prevRateLoc;
+
+      const farmLocSelect = document.getElementById("farmLocation");
+      const prevFarmLoc = farmLocSelect.value || "LOC-BENGUET-ATOK";
+      farmLocSelect.innerHTML = state.locations.map(l => `<option value="${l.id}">${l.name}</option>`).join("");
+      farmLocSelect.value = prevFarmLoc;
+
+      const farmCropSelect = document.getElementById("farmCrop");
+      const prevCrop = farmCropSelect.value || "CROP-CAB";
+      farmCropSelect.innerHTML = state.crops.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      farmCropSelect.value = prevCrop;
+
+      const marketLocFilter = document.getElementById("market-loc-filter");
+      const prevMarketLoc = marketLocFilter.value || "ALL";
+      marketLocFilter.innerHTML = `<option value="ALL">All Locations</option>` +
+        state.locations.map(l => `<option value="${l.id}">${l.name}</option>`).join("");
+      marketLocFilter.value = prevMarketLoc;
+    }
+
+    function updateFarmerPreview() {
+      const locId = document.getElementById("farmLocation").value;
+      const cropId = document.getElementById("farmCrop").value;
+      const yieldKg = Number(document.getElementById("yieldKg").value) || 0;
+      const costPerKg = Number(document.getElementById("costPerKg").value) || 0;
+
+      const info = calculateDynamicPricing(locId, cropId, yieldKg);
+      const netPerKg = info.finalRatePhp - costPerKg;
+      const totalProfit = netPerKg * yieldKg;
+
+      const box = document.getElementById("farmer-rate-preview");
+      box.className = info.isOversupply
+        ? "rounded-xl p-4 border bg-amber-50 border-amber-300 text-slate-900 space-y-2"
+        : "rounded-xl p-4 border bg-emerald-50/70 border-emerald-200 text-slate-900 space-y-2";
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Assigned Market Rate &amp; Priority</span>
+          <span class="px-2.5 py-0.5 text-xs font-bold rounded-full ${info.badgeClass}">${info.priorityLabel}</span>
+        </div>
+        <div class="flex items-baseline justify-between pt-1">
+          <div>
+            <span class="text-2xl font-extrabold text-emerald-800">₱${info.finalRatePhp}</span>
+            <span class="text-xs text-slate-600">/ kg (Floor protected: ₱${info.crop.floorRatePhp}/kg)</span>
+          </div>
+          <div class="text-right text-xs">
+            <div class="font-bold ${totalProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}">
+              Est. Net: ${totalProfit >= 0 ? '+' : '-'}₱${Math.abs(totalProfit).toLocaleString()}
+            </div>
+            <div class="text-slate-500">Area Load: ${info.pct}% of ${info.loc.monthlyCapKg.toLocaleString()} kg</div>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 pt-1 border-t border-slate-200/70">
+          ${info.isOversupply
+            ? `💡 Because <b>${info.loc.name}</b> is over its monthly cap, your rate adjusted from ₱${info.crop.baseRatePhp} to <b>₱${info.finalRatePhp}/kg</b>—and your harvest is placed <b>#1 at the top of the buyer queue</b> so it sells first!`
+            : `✅ Supply in <b>${info.loc.name}</b> is within normal range, so you get the full standard rate of <b>₱${info.finalRatePhp}/kg</b>.`}
+        </p>
+      `;
+    }
+
+    function renderFarmerBatchesTable() {
+      // Sort batches by Priority Rank (1 = Top Priority first), then remaining volume
+      const sorted = [...state.batches].sort((a, b) => {
+        const pa = calculateDynamicPricing(a.locationId, a.cropId).priorityRank;
+        const pb = calculateDynamicPricing(b.locationId, b.cropId).priorityRank;
+        return pa - pb;
+      });
+
+      const tbody = document.getElementById("farmer-batches-tbody");
+      tbody.innerHTML = sorted.map(b => {
+        const pricing = calculateDynamicPricing(b.locationId, b.cropId);
+        const netProfit = (pricing.finalRatePhp - b.costPerKg) * b.yieldKg;
 
         return `
           <tr>
-            <td class="py-3 pr-3 font-mono text-xs font-semibold text-slate-700">${e.batchId}</td>
-            <td class="py-3 px-3">
-              <div class="font-medium text-slate-900">${e.farmerName}</div>
-              <div class="text-xs text-slate-500">${e.origin} • ${e.variety}</div>
+            <td class="py-3 pr-2">
+              <span class="px-2 py-1 text-[11px] font-bold rounded-full ${pricing.badgeClass}">${pricing.priorityLabel}</span>
             </td>
-            <td class="py-3 px-3 text-xs text-slate-700">${getWeekLabel(e.weekId)}</td>
-            <td class="py-3 px-3 font-semibold text-slate-800">${e.enrolledKg.toLocaleString()} kg</td>
-            <td class="py-3 pl-3">${badge}</td>
+            <td class="py-3 px-2">
+              <div class="font-semibold text-slate-900">${b.farmerName}</div>
+              <div class="text-xs text-slate-500">${pricing.loc.name}</div>
+            </td>
+            <td class="py-3 px-2">
+              <div class="font-medium text-slate-800">${pricing.crop.name}</div>
+              <div class="text-xs text-slate-500">${b.yieldKg.toLocaleString()} kg total (${(b.yieldKg - b.reservedKg).toLocaleString()} kg open)</div>
+            </td>
+            <td class="py-3 px-2">
+              <div class="font-extrabold text-emerald-700">₱${pricing.finalRatePhp}/kg</div>
+              <div class="text-[11px] text-slate-400">Base: ₱${pricing.crop.baseRatePhp}/kg</div>
+            </td>
+            <td class="py-3 pl-2 font-bold ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}">
+              ${netProfit >= 0 ? '+' : '-'}₱${Math.abs(netProfit).toLocaleString()}
+            </td>
           </tr>
         `;
       }).join("");
@@ -575,81 +770,89 @@
     document.getElementById("enrollment-form").addEventListener("submit", function (ev) {
       ev.preventDefault();
       const farmerName = document.getElementById("farmerName").value.trim();
-      const origin = document.getElementById("farmOrigin").value;
-      const variety = document.getElementById("cropVariety").value;
-      const weekId = document.getElementById("targetWeek").value;
-      const enrolledKg = Number(document.getElementById("yieldKg").value);
-      const pricePerKg = Number(document.getElementById("pricePerKg").value);
-
-      const week = state.weeks.find(w => w.id === weekId);
-      const newTotal = getWeekEnrolledKg(weekId) + enrolledKg;
-      const status = newTotal > week.demandCapKg ? "Oversupply Flagged" : "Within Quota";
+      const locationId = document.getElementById("farmLocation").value;
+      const cropId = document.getElementById("farmCrop").value;
+      const yieldKg = Number(document.getElementById("yieldKg").value);
+      const costPerKg = Number(document.getElementById("costPerKg").value);
 
       const newBatch = {
-        batchId: `CAB-${101 + state.enrollments.length}`,
+        batchId: `FRM-${101 + state.batches.length}`,
         farmerName,
-        origin,
-        variety,
-        weekId,
-        enrolledKg,
+        locationId,
+        cropId,
+        yieldKg,
         reservedKg: 0,
-        pricePerKg,
-        status
+        costPerKg
       };
 
-      state.enrollments.unshift(newBatch);
+      state.batches.unshift(newBatch);
+      document.getElementById("rate-location-filter").value = locationId;
       saveState();
       this.reset();
-      document.getElementById("yieldKg").value = 500;
-      document.getElementById("pricePerKg").value = 28;
+      document.getElementById("yieldKg").value = 1000;
+      document.getElementById("costPerKg").value = 12;
       renderAll();
-      showToast(`Registered ${enrolledKg} kg under ${newBatch.batchId} (${status}).`);
+
+      const info = calculateDynamicPricing(locationId, cropId);
+      showToast(`Registered ${farmerName}! Assigned ₱${info.finalRatePhp}/kg (${info.priorityLabel}).`);
     });
 
     // =========================================================
-    // RENDER MARKETPLACE VIEW & RESERVATION MODAL
+    // VIEW 3: PRIORITY BUYER MARKETPLACE
     // =========================================================
     function renderMarketplace() {
-      const filterWeek = document.getElementById("market-week-filter").value;
-      const listings = state.enrollments.filter(e => filterWeek === "ALL" || e.weekId === filterWeek);
-      const grid = document.getElementById("marketplace-grid");
+      const filterLoc = document.getElementById("market-loc-filter").value;
 
-      grid.innerHTML = listings.map(item => {
-        const availableKg = item.enrolledKg - item.reservedKg;
+      // Sort by Farmer Market Priority (#1 Top Priority first!)
+      const listings = state.batches
+        .filter(b => filterLoc === "ALL" || b.locationId === filterLoc)
+        .map(b => ({ batch: b, pricing: calculateDynamicPricing(b.locationId, b.cropId) }))
+        .sort((a, b) => a.pricing.priorityRank - b.pricing.priorityRank);
+
+      const grid = document.getElementById("marketplace-grid");
+      grid.innerHTML = listings.map(({ batch, pricing }) => {
+        const availableKg = batch.yieldKg - batch.reservedKg;
         const soldOut = availableKg <= 0;
+        const isTop = pricing.priorityRank === 1;
 
         return `
-          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+          <div class="bg-white rounded-2xl shadow-sm border ${isTop ? 'border-amber-400 ring-2 ring-amber-200/60' : 'border-slate-200'} p-5 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">${item.batchId}</span>
-                <span class="text-xs font-medium text-slate-500">${item.origin}</span>
+                <span class="px-2.5 py-0.5 text-xs font-bold rounded-full ${pricing.badgeClass}">${pricing.priorityLabel}</span>
+                <span class="font-mono text-xs text-slate-400">${batch.batchId}</span>
               </div>
-              <h3 class="text-lg font-bold text-slate-900 mt-2">${item.variety}</h3>
-              <p class="text-sm text-slate-600">Grower: <b>${item.farmerName}</b></p>
-              <p class="text-xs text-slate-500 mt-1">Harvest Window: ${getWeekLabel(item.weekId)}</p>
+
+              <h3 class="text-lg font-bold text-slate-900 mt-3">${pricing.crop.name}</h3>
+              <p class="text-sm text-slate-700">Farmer: <b>${batch.farmerName}</b></p>
+              <p class="text-xs text-slate-500">Origin: <b>${pricing.loc.name}</b> (${pricing.pct}% area load)</p>
 
               <div class="mt-4 pt-4 border-t border-slate-100 flex items-baseline justify-between">
                 <div>
-                  <span class="text-2xl font-bold text-emerald-700">₱${item.pricePerKg}</span>
+                  <span class="text-2xl font-extrabold text-emerald-700">₱${pricing.finalRatePhp}</span>
                   <span class="text-xs text-slate-500">/ kg</span>
+                  ${pricing.finalRatePhp < pricing.crop.baseRatePhp
+                    ? `<div class="text-[11px] text-amber-700 font-semibold">Discounted from ₱${pricing.crop.baseRatePhp}/kg</div>`
+                    : `<div class="text-[11px] text-slate-400">Standard rate</div>`}
                 </div>
                 <div class="text-right">
-                  <div class="text-sm font-semibold text-slate-800">${availableKg.toLocaleString()} kg</div>
-                  <div class="text-xs text-slate-500">Available of ${item.enrolledKg.toLocaleString()} kg</div>
+                  <div class="text-sm font-bold text-slate-800">${availableKg.toLocaleString()} kg</div>
+                  <div class="text-xs text-slate-500">Available stock</div>
                 </div>
               </div>
             </div>
 
             <button
-              onclick="openReserveModal('${item.batchId}')"
+              onclick="openReserveModal('${batch.batchId}')"
               ${soldOut ? "disabled" : ""}
               class="mt-5 w-full py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
                 soldOut
                   ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                  : "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                  : isTop
+                    ? "bg-amber-500 hover:bg-amber-600 text-emerald-950 font-bold shadow-sm"
+                    : "bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm"
               }">
-              ${soldOut ? "Fully Reserved" : "Pre-Order Harvest Supply"}
+              ${soldOut ? "Sold Out" : (isTop ? "Buy Priority Batch Now" : "Reserve Harvest Batch")}
             </button>
           </div>
         `;
@@ -660,33 +863,47 @@
         <tr>
           <td class="py-3 pr-3 font-mono text-xs font-semibold text-slate-700">${o.orderId}</td>
           <td class="py-3 px-3 font-medium text-slate-900">${o.buyerName}</td>
-          <td class="py-3 px-3 text-slate-600">${o.farmerName} (${o.batchId})</td>
-          <td class="py-3 px-3 text-xs text-slate-600">${getWeekLabel(o.weekId)}</td>
-          <td class="py-3 px-3 font-semibold text-slate-800">${o.qtyKg.toLocaleString()} kg</td>
-          <td class="py-3 px-3 font-semibold text-emerald-700">₱${o.totalPhp.toLocaleString()}</td>
-          <td class="py-3 pl-3">
-            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">${o.status}</span>
-          </td>
+          <td class="py-3 px-3 text-slate-600">${o.farmerName} (${o.locationName})</td>
+          <td class="py-3 px-3 text-slate-700">${o.cropName} • <b>${o.qtyKg.toLocaleString()} kg</b></td>
+          <td class="py-3 px-3 font-semibold text-slate-800">₱${o.ratePhp} / kg</td>
+          <td class="py-3 pl-3 font-bold text-emerald-700">₱${o.totalPhp.toLocaleString()}</td>
         </tr>
       `).join("");
     }
 
+    let modalBatch = null;
+    let modalRate = 0;
+
     function openReserveModal(batchId) {
-      const batch = state.enrollments.find(e => e.batchId === batchId);
+      const batch = state.batches.find(b => b.batchId === batchId);
       if (!batch) return;
-      const available = batch.enrolledKg - batch.reservedKg;
+      const pricing = calculateDynamicPricing(batch.locationId, batch.cropId);
+      const available = batch.yieldKg - batch.reservedKg;
+
+      modalBatch = batch;
+      modalRate = pricing.finalRatePhp;
 
       document.getElementById("modal-batch-id").value = batchId;
       document.getElementById("modal-listing-info").textContent =
-        `${batch.variety} from ${batch.farmerName} • ₱${batch.pricePerKg}/kg (${getWeekLabel(batch.weekId)})`;
+        `${pricing.crop.name} from ${batch.farmerName} (${pricing.loc.name}) • ₱${modalRate}/kg`;
       const qtyInput = document.getElementById("reserveQty");
       qtyInput.max = available;
-      qtyInput.value = Math.min(200, available);
-      document.getElementById("modal-max-hint").textContent = `Maximum available pre-harvest stock: ${available.toLocaleString()} kg`;
+      qtyInput.value = Math.min(500, available);
+      document.getElementById("modal-max-hint").textContent = `Available stock: ${available.toLocaleString()} kg`;
+      updateModalPayout();
 
       const modal = document.getElementById("reserve-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
+    }
+
+    function updateModalPayout() {
+      if (!modalBatch) return;
+      const qty = Number(document.getElementById("reserveQty").value) || 0;
+      const total = qty * modalRate;
+      document.getElementById("modal-payout-box").innerHTML = `
+        <strong>Direct Farmer Payout:</strong> ${qty.toLocaleString()} kg × ₱${modalRate}/kg = <b>₱${total.toLocaleString()}</b>
+      `;
     }
 
     function closeReserveModal() {
@@ -701,79 +918,106 @@
       const buyerName = document.getElementById("buyerName").value.trim();
       const qtyKg = Number(document.getElementById("reserveQty").value);
 
-      const batch = state.enrollments.find(e => e.batchId === batchId);
-      const available = batch.enrolledKg - batch.reservedKg;
+      const batch = state.batches.find(b => b.batchId === batchId);
+      const available = batch.yieldKg - batch.reservedKg;
       if (!batch || qtyKg > available || qtyKg <= 0) return;
 
+      const pricing = calculateDynamicPricing(batch.locationId, batch.cropId);
       batch.reservedKg += qtyKg;
+
       state.orders.unshift({
-        orderId: `ORD-${501 + state.orders.length}`,
+        orderId: `ORD-${801 + state.orders.length}`,
         buyerName,
         batchId: batch.batchId,
         farmerName: batch.farmerName,
-        weekId: batch.weekId,
+        locationName: pricing.loc.name,
+        cropName: pricing.crop.name,
         qtyKg,
-        totalPhp: qtyKg * batch.pricePerKg,
-        status: "Confirmed (Pre-Harvest)"
+        ratePhp: pricing.finalRatePhp,
+        totalPhp: qtyKg * pricing.finalRatePhp
       });
 
       saveState();
       closeReserveModal();
       this.reset();
       renderAll();
-      showToast(`Reserved ${qtyKg.toLocaleString()} kg from ${batch.farmerName}!`);
+      showToast(`Confirmed ${qtyKg.toLocaleString()} kg purchase from ${batch.farmerName}!`);
     });
 
     // =========================================================
-    // RENDER ADMIN / LGU MONITOR VIEW
+    // VIEW 4: LGU / DA QUOTA & RATE CONTROLS
     // =========================================================
     function renderAdminControls() {
-      const container = document.getElementById("admin-quota-controls");
-      container.innerHTML = state.weeks.map(w => {
-        const used = getWeekEnrolledKg(w.id);
-        const diff = w.demandCapKg - used;
+      const locList = document.getElementById("admin-locations-list");
+      locList.innerHTML = state.locations.map(loc => {
+        const currentKg = getLocationTotalKg(loc.id);
         return `
-          <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/60">
-            <h4 class="font-bold text-slate-900">${w.label}</h4>
-            <div class="mt-3 space-y-2 text-sm">
-              <div class="flex justify-between">
-                <span class="text-slate-600">Current Enrolled Supply:</span>
-                <span class="font-bold text-slate-900">${used.toLocaleString()} kg</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-600">Remaining Quota Buffer:</span>
-                <span class="font-bold ${diff < 0 ? 'text-red-600' : 'text-emerald-700'}">${diff.toLocaleString()} kg</span>
-              </div>
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900">${loc.name}</div>
+              <div class="text-xs text-slate-500">Current Supply: <b>${currentKg.toLocaleString()} kg</b></div>
             </div>
-            <div class="mt-4 pt-3 border-t border-slate-200 flex items-center gap-2">
-              <label class="text-xs font-semibold text-slate-600">Set Demand Cap (kg):</label>
-              <input type="number" step="100" min="500" value="${w.demandCapKg}"
-                onchange="updateWeekCap('${w.id}', this.value)"
-                class="w-32 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold" />
+            <div class="flex items-center gap-2">
+              <label class="text-xs text-slate-500">Monthly Cap (kg):</label>
+              <input type="number" step="500" min="1000" value="${loc.monthlyCapKg}"
+                onchange="updateLocationCap('${loc.id}', this.value)"
+                class="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-right" />
             </div>
           </div>
         `;
       }).join("");
+
+      const cropList = document.getElementById("admin-crops-list");
+      cropList.innerHTML = state.crops.map(crop => `
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+          <div class="font-bold text-slate-900">${crop.name}</div>
+          <div class="flex items-center gap-3 text-xs">
+            <div>
+              <span class="text-slate-500">Base ₱/kg:</span>
+              <input type="number" min="5" max="200" value="${crop.baseRatePhp}"
+                onchange="updateCropRates('${crop.id}', 'base', this.value)"
+                class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold text-right" />
+            </div>
+            <div>
+              <span class="text-slate-500">Floor ₱/kg:</span>
+              <input type="number" min="5" max="150" value="${crop.floorRatePhp}"
+                onchange="updateCropRates('${crop.id}', 'floor', this.value)"
+                class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold text-right" />
+            </div>
+          </div>
+        </div>
+      `).join("");
     }
 
-    function updateWeekCap(weekId, newCap) {
-      const week = state.weeks.find(w => w.id === weekId);
-      if (!week) return;
-      week.demandCapKg = Math.max(500, Number(newCap) || 500);
+    function updateLocationCap(locId, val) {
+      const loc = state.locations.find(l => l.id === locId);
+      if (!loc) return;
+      loc.monthlyCapKg = Math.max(1000, Number(val) || 10000);
       saveState();
       renderAll();
-      showToast(`Updated ${weekId} demand cap to ${week.demandCapKg.toLocaleString()} kg.`);
+      showToast(`Updated ${loc.name} monthly cap to ${loc.monthlyCapKg.toLocaleString()} kg.`);
+    }
+
+    function updateCropRates(cropId, field, val) {
+      const crop = state.crops.find(c => c.id === cropId);
+      if (!crop) return;
+      const num = Math.max(5, Number(val) || 10);
+      if (field === "base") crop.baseRatePhp = num;
+      if (field === "floor") crop.floorRatePhp = Math.min(crop.baseRatePhp, num);
+      saveState();
+      renderAll();
+      showToast(`Updated ${crop.name} pricing rules.`);
     }
 
     // =========================================================
     // INITIALIZE APP
     // =========================================================
     function renderAll() {
+      populateDropdowns();
       renderKPIs();
-      populateWeekDropdowns();
-      checkLiveQuota();
-      renderSchedules();
-      renderEnrolledTable();
+      renderDashboard();
+      updateFarmerPreview();
+      renderFarmerBatchesTable();
       renderMarketplace();
       renderAdminControls();
     }
