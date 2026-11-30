@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriSlot | Quota-Based Cabbage Registration & Pre-Harvest Marketplace</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-emerald-600 p-2 rounded-lg font-bold text-lg tracking-tight">AS</div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">AgriSlot</h1>
+          <p class="text-xs text-emerald-200">Cabbage Harvest Quota & Pre-Harvest Marketplace</p>
+        </div>
+      </div>
+
+      <!-- Module Tabs -->
+      <nav class="flex items-center gap-1 sm:gap-2 bg-emerald-900/60 p-1 rounded-xl">
+        <button onclick="switchTab('farmer')" id="tab-farmer" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition bg-white text-emerald-900 shadow-sm">
+          1. Farmer Enrollment
+        </button>
+        <button onclick="switchTab('marketplace')" id="tab-marketplace" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition text-emerald-100 hover:bg-emerald-700/60">
+          2. Pre-Harvest Market
+        </button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition text-emerald-100 hover:bg-emerald-700/60">
+          3. LGU Supply Monitor
+        </button>
+      </nav>
+
+      <button onclick="resetDemoData()" class="hidden md:inline-flex items-center gap-1.5 text-xs bg-emerald-700 hover:bg-emerald-600 px-3 py-1.5 rounded-lg border border-emerald-500/40 transition cursor-pointer">
+        Reset Demo Data
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+
+    <!-- Top KPI Summary Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8" id="kpi-strip">
+      <!-- Populated by JS -->
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: FARMER CROP REGISTRATION ("ENROLLMENT" MODULE)    -->
+    <!-- ========================================================= -->
+    <div id="view-farmer" class="view-section grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- Left: Registration Form -->
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 h-fit">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Farmer Portal</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-2">Enroll Cabbage Harvest Slot</h2>
+          <p class="text-sm text-slate-500 mt-1">Select a target harvest week. Each week has a demand cap to prevent market oversupply.</p>
+        </div>
+
+        <form id="enrollment-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Farmer / Cooperative Name</label>
+            <input type="text" id="farmerName" required placeholder="e.g., Juan Dela Cruz (Atok Coop)"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Municipality / Origin</label>
+              <select id="farmOrigin" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <option value="Atok, Benguet">Atok, Benguet</option>
+                <option value="Buguias, Benguet">Buguias, Benguet</option>
+                <option value="Mankayan, Benguet">Mankayan, Benguet</option>
+                <option value="La Trinidad, Benguet">La Trinidad, Benguet</option>
+                <option value="Bauko, Mt. Province">Bauko, Mt. Province</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Cabbage Variety</label>
+              <select id="cropVariety" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <option value="Scorpio (Green Ball)">Scorpio (Green Ball)</option>
+                <option value="Rare Ball">Rare Ball</option>
+                <option value="Wonder Ball">Wonder Ball</option>
+                <option value="Red Cabbage">Red Cabbage</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Target Harvest Schedule ("Slot")</label>
+            <select id="targetWeek" onchange="checkLiveQuota()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <!-- Options populated by JS -->
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Estimated Yield (kg)</label>
+              <input type="number" id="yieldKg" min="50" max="10000" step="50" value="500" oninput="checkLiveQuota()" required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Farmgate Price (PHP/kg)</label>
+              <input type="number" id="pricePerKg" min="5" max="200" value="28" required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+          </div>
+
+          <!-- Real-Time Slot Threshold Alert Box -->
+          <div id="quota-feedback" class="rounded-xl p-3.5 text-sm border transition-all">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <button type="submit" id="submit-enroll-btn"
+            class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl shadow-sm transition cursor-pointer">
+            Confirm Harvest Slot Registration
+          </button>
+        </form>
+      </div>
+
+      <!-- Right: Available Harvest Schedules (Like Class Sections in Enrollment) -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Harvest Week Quota Schedule</h3>
+              <p class="text-sm text-slate-500">Live demand caps set by LGU/Market projections. Closed/Full slots risk price drops.</p>
+            </div>
+            <span class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">Cycle: Dec 2026</span>
+          </div>
+
+          <div id="schedule-cards" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Recent Farmer Registrations Log -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <h3 class="text-lg font-bold text-slate-900 mb-3">Enrolled Farm Batches</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                  <th class="py-2.5 pr-3">Batch ID</th>
+                  <th class="py-2.5 px-3">Farmer / Origin</th>
+                  <th class="py-2.5 px-3">Harvest Week</th>
+                  <th class="py-2.5 px-3">Enrolled Volume</th>
+                  <th class="py-2.5 pl-3">Quota Status</th>
+                </tr>
+              </thead>
+              <tbody id="enrolled-table-body" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: PRE-HARVEST MARKETPLACE (BUYER PORTAL)            -->
+    <!-- ========================================================= -->
+    <div id="view-marketplace" class="view-section hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">Wholesale & Institutional Buyer Portal</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-2">Pre-Harvest Cabbage Marketplace</h2>
+          <p class="text-sm text-slate-500">Reserve upcoming harvests directly from enrolled farmers before harvest week begins.</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="text-sm font-medium text-slate-600">Filter Schedule:</label>
+          <select id="market-week-filter" onchange="renderMarketplace()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white">
+            <option value="ALL">All Harvest Weeks</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Marketplace Listing Grid -->
+      <div id="marketplace-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Pre-Harvest Reservation Log -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <h3 class="text-lg font-bold text-slate-900 mb-3">Confirmed Pre-Harvest Buyer Reservations</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                <th class="py-2.5 pr-3">Order ID</th>
+                <th class="py-2.5 px-3">Buyer / Institution</th>
+                <th class="py-2.5 px-3">Source Farm</th>
+                <th class="py-2.5 px-3">Harvest Week</th>
+                <th class="py-2.5 px-3">Reserved Qty</th>
+                <th class="py-2.5 px-3">Total Value</th>
+                <th class="py-2.5 pl-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table-body" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: LGU / ADMIN OVERSUPPLY ANALYTICS MONITOR          -->
+    <!-- ========================================================= -->
+    <div id="view-admin" class="view-section hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full">Department of Agriculture / LGU View</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-2">Regional Supply-Demand Balance & Quota Control</h2>
+            <p class="text-sm text-slate-500">Adjust weekly demand caps to simulate market shifts and observe oversupply mitigation alerts.</p>
+          </div>
+          <button onclick="resetDemoData()" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-xl cursor-pointer">
+            Reset Default Simulation Data
+          </button>
+        </div>
+
+        <div id="admin-quota-controls" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Reservation Modal -->
+  <div id="reserve-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="text-lg font-bold text-slate-900">Reserve Pre-Harvest Supply</h3>
+      <p id="modal-listing-info" class="text-sm text-slate-500 mt-1"></p>
+
+      <form id="reserve-form" class="mt-4 space-y-4">
+        <input type="hidden" id="modal-batch-id" />
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Buyer / Business Name</label>
+          <input type="text" id="buyerName" required placeholder="e.g., Baguio Trading Post Wholesaler"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Quantity to Reserve (kg)</label>
+          <input type="number" id="reserveQty" min="50" step="50" required
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+          <p id="modal-max-hint" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeReserveModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer">
+            Lock Pre-Harvest Order
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg hidden z-50"></div>
+
+  <script>
+    // =========================================================
+    // INITIAL MOCK DATASET (Stored in localStorage for persistence)
+    // =========================================================
+    const DEFAULT_DATA = {
+      weeks: [
+        { id: "W1", label: "Week 1 (Dec 1 – Dec 7, 2026)", demandCapKg: 2500 },
+        { id: "W2", label: "Week 2 (Dec 8 – Dec 14, 2026)", demandCapKg: 2500 },
+        { id: "W3", label: "Week 3 (Dec 15 – Dec 21, 2026)", demandCapKg: 3000 },
+        { id: "W4", label: "Week 4 (Dec 22 – Dec 28, 2026)", demandCapKg: 3000 }
+      ],
+      enrollments: [
+        {
+          batchId: "CAB-101",
+          farmerName: "Benguet Highland Coop",
+          origin: "Atok, Benguet",
+          variety: "Scorpio (Green Ball)",
+          weekId: "W1",
+          enrolledKg: 1800,
+          reservedKg: 1200,
+          pricePerKg: 26,
+          status: "Within Quota"
+        },
+        {
+          batchId: "CAB-102",
+          farmerName: "Mateo Kiblasen",
+          origin: "Buguias, Benguet",
+          variety: "Rare Ball",
+          weekId: "W1",
+          enrolledKg: 700,
+          reservedKg: 500,
+          pricePerKg: 25,
+          status: "Within Quota"
+        },
+        {
+          batchId: "CAB-103",
+          farmerName: "Elena Taguba",
+          origin: "Mankayan, Benguet",
+          variety: "Scorpio (Green Ball)",
+          weekId: "W2",
+          enrolledKg: 1400,
+          reservedKg: 600,
+          pricePerKg: 28,
+          status: "Within Quota"
+        },
+        {
+          batchId: "CAB-104",
+          farmerName: "Northern Cordillera Growers",
+          origin: "La Trinidad, Benguet",
+          variety: "Wonder Ball",
+          weekId: "W3",
+          enrolledKg: 900,
+          reservedKg: 300,
+          pricePerKg: 30,
+          status: "Within Quota"
+        }
+      ],
+      orders: [
+        {
+          orderId: "ORD-501",
+          buyerName: "Balintawak Market Traders Assoc.",
+          batchId: "CAB-101",
+          farmerName: "Benguet Highland Coop",
+          weekId: "W1",
+          qtyKg: 1200,
+          totalPhp: 31200,
+          status: "Confirmed (Pre-Harvest)"
+        },
+        {
+          orderId: "ORD-502",
+          buyerName: "FreshMart Supermarket Chain",
+          batchId: "CAB-103",
+          farmerName: "Elena Taguba",
+          weekId: "W2",
+          qtyKg: 600,
+          totalPhp: 16800,
+          status: "Confirmed (Pre-Harvest)"
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem("agrislot_state")) || structuredClone(DEFAULT_DATA);
+
+    function saveState() {
+      localStorage.setItem("agrislot_state", JSON.stringify(state));
+    }
+
+    function resetDemoData() {
+      state = structuredClone(DEFAULT_DATA);
+      saveState();
+      renderAll();
+      showToast("Demo simulation data reset to default.");
+    }
+
+    // =========================================================
+    // HELPER CALCULATIONS (CORE QUOTA & OVERSUPPLY ALGORITHM)
+    // =========================================================
+    function getWeekEnrolledKg(weekId) {
+      return state.enrollments
+        .filter(e => e.weekId === weekId)
+        .reduce((sum, item) => sum + item.enrolledKg, 0);
+    }
+
+    function getWeekLabel(weekId) {
+      const w = state.weeks.find(item => item.id === weekId);
+      return w ? w.label : weekId;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    // =========================================================
+    // NAVIGATION TABS
+    // =========================================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".view-section").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`view-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("bg-white", "text-emerald-900", "shadow-sm");
+        btn.classList.add("text-emerald-100");
+      });
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.add("bg-white", "text-emerald-900", "shadow-sm");
+      activeBtn.classList.remove("text-emerald-100");
+    }
+
+    // =========================================================
+    // RENDER KPI CARDS
+    // =========================================================
+    function renderKPIs() {
+      const totalEnrolled = state.enrollments.reduce((s, e) => s + e.enrolledKg, 0);
+      const totalCap = state.weeks.reduce((s, w) => s + w.demandCapKg, 0);
+      const totalReserved = state.enrollments.reduce((s, e) => s + e.reservedKg, 0);
+      const oversupplyWeeks = state.weeks.filter(w => getWeekEnrolledKg(w.id) > w.demandCapKg).length;
+
+      const kpis = [
+        {
+          title: "Total Enrolled Supply",
+          value: `${totalEnrolled.toLocaleString()} kg`,
+          sub: `Out of ${totalCap.toLocaleString()} kg regional cap`,
+          badge: `${Math.round((totalEnrolled / totalCap) * 100)}% Utilized`,
+          badgeColor: "bg-emerald-100 text-emerald-800"
+        },
+        {
+          title: "Pre-Harvest Locked Orders",
+          value: `${totalReserved.toLocaleString()} kg`,
+          sub: `${totalEnrolled > 0 ? Math.round((totalReserved / totalEnrolled) * 100) : 0}% of enrolled harvest pre-sold`,
+          badge: "Direct B2B",
+          badgeColor: "bg-blue-100 text-blue-800"
+        },
+        {
+          title: "Active Enrolled Batches",
+          value: `${state.enrollments.length} Farms`,
+          sub: "Across 4 weekly harvest windows",
+          badge: "Verified",
+          badgeColor: "bg-slate-100 text-slate-700"
+        },
+        {
+          title: "Oversupply Risk Alerts",
+          value: `${oversupplyWeeks} Week(s)`,
+          sub: oversupplyWeeks > 0 ? "Action needed: Shift planting slots" : "Supply balanced with market demand",
+          badge: oversupplyWeeks > 0 ? "Warning" : "Optimal",
+          badgeColor: oversupplyWeeks > 0 ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-800"
+        }
+      ];
+
+      document.getElementById("kpi-strip").innerHTML = kpis.map(k => `
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">${k.title}</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${k.badgeColor}">${k.badge}</span>
+          </div>
+          <div class="text-2xl font-bold text-slate-900 mt-2">${k.value}</div>
+          <p class="text-xs text-slate-500 mt-1">${k.sub}</p>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================
+    // RENDER FARMER ENROLLMENT VIEW & LIVE QUOTA CHECKER
+    // =========================================================
+    function populateWeekDropdowns() {
+      const targetSelect = document.getElementById("targetWeek");
+      const currentVal = targetSelect.value || "W2";
+
+      targetSelect.innerHTML = state.weeks.map(w => {
+        const used = getWeekEnrolledKg(w.id);
+        const rem = Math.max(0, w.demandCapKg - used);
+        const tag = used >= w.demandCapKg ? "[FULL - OVERSUPPLY RISK]" : `[${rem.toLocaleString()} kg slots left]`;
+        return `<option value="${w.id}">${w.label} ${tag}</option>`;
+      }).join("");
+      targetSelect.value = currentVal;
+
+      const filterSelect = document.getElementById("market-week-filter");
+      const filterVal = filterSelect.value || "ALL";
+      filterSelect.innerHTML = `<option value="ALL">All Harvest Weeks</option>` +
+        state.weeks.map(w => `<option value="${w.id}">${w.label}</option>`).join("");
+      filterSelect.value = filterVal;
+    }
+
+    function checkLiveQuota() {
+      const weekId = document.getElementById("targetWeek").value;
+      const inputKg = Number(document.getElementById("yieldKg").value) || 0;
+      const week = state.weeks.find(w => w.id === weekId);
+      const feedbackBox = document.getElementById("quota-feedback");
+      if (!week) return;
+
+      const currentUsed = getWeekEnrolledKg(weekId);
+      const projectedTotal = currentUsed + inputKg;
+      const pct = Math.round((projectedTotal / week.demandCapKg) * 100);
+
+      // Find best alternative week with lowest utilization
+      const bestAlt = [...state.weeks].sort((a, b) =>
+        (getWeekEnrolledKg(a.id) / a.demandCapKg) - (getWeekEnrolledKg(b.id) / b.demandCapKg)
+      )[0];
+
+      if (projectedTotal > week.demandCapKg) {
+        const excess = projectedTotal - week.demandCapKg;
+        feedbackBox.className = "rounded-xl p-3.5 text-sm border bg-red-50 border-red-200 text-red-800";
+        feedbackBox.innerHTML = `
+          <div class="font-bold">⚠️ Oversupply Alert (${pct}% of Demand Cap)</div>
+          <p class="text-xs mt-1">Adding <b>${inputKg.toLocaleString()} kg</b> exceeds ${week.id}'s cap by <b>${excess.toLocaleString()} kg</b>, risking farmgate price drops.</p>
+          <p class="text-xs mt-1.5 font-medium">💡 Recommendation: Shift planting/harvest to <b>${bestAlt.label}</b>.</p>
+        `;
+      } else if (pct >= 80) {
+        feedbackBox.className = "rounded-xl p-3.5 text-sm border bg-amber-50 border-amber-200 text-amber-800";
+        feedbackBox.innerHTML = `
+          <div class="font-bold">⚡ Near Capacity (${pct}% of Demand Cap)</div>
+          <p class="text-xs mt-1">This slot will reach ${projectedTotal.toLocaleString()} / ${week.demandCapKg.toLocaleString()} kg. Good timing before saturation.</p>
+        `;
+      } else {
+        feedbackBox.className = "rounded-xl p-3.5 text-sm border bg-emerald-50 border-emerald-200 text-emerald-800";
+        feedbackBox.innerHTML = `
+          <div class="font-bold">✅ Optimal Slot Available (${pct}% of Demand Cap)</div>
+          <p class="text-xs mt-1">Projected supply (${projectedTotal.toLocaleString()} / ${week.demandCapKg.toLocaleString()} kg) is safely within market demand.</p>
+        `;
+      }
+    }
+
+    function renderSchedules() {
+      const container = document.getElementById("schedule-cards");
+      container.innerHTML = state.weeks.map(w => {
+        const used = getWeekEnrolledKg(w.id);
+        const pct = Math.min(100, Math.round((used / w.demandCapKg) * 100));
+        const rawPct = Math.round((used / w.demandCapKg) * 100);
+        const isOver = used > w.demandCapKg;
+        const isFull = used === w.demandCapKg;
+
+        let barColor = "bg-emerald-600";
+        let statusBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Open (${w.demandCapKg - used} kg left)</span>`;
+
+        if (isOver) {
+          barColor = "bg-red-600";
+          statusBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800">Oversupply Risk (+${used - w.demandCapKg} kg)</span>`;
+        } else if (isFull) {
+          barColor = "bg-amber-500";
+          statusBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Slot Full (100%)</span>`;
+        }
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 hover:border-emerald-300 transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="font-semibold text-sm text-slate-900">${w.label}</span>
+              ${statusBadge}
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+              <div class="${barColor} h-3 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-500 mt-1.5">
+              <span>Enrolled: <b>${used.toLocaleString()} kg</b></span>
+              <span>Demand Cap: <b>${w.demandCapKg.toLocaleString()} kg</b> (${rawPct}%)</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderEnrolledTable() {
+      const tbody = document.getElementById("enrolled-table-body");
+      tbody.innerHTML = state.enrollments.map(e => {
+        const badge = e.status === "Oversupply Flagged"
+          ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-700">${e.status}</span>`
+          : `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">${e.status}</span>`;
+
+        return `
+          <tr>
+            <td class="py-3 pr-3 font-mono text-xs font-semibold text-slate-700">${e.batchId}</td>
+            <td class="py-3 px-3">
+              <div class="font-medium text-slate-900">${e.farmerName}</div>
+              <div class="text-xs text-slate-500">${e.origin} • ${e.variety}</div>
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-700">${getWeekLabel(e.weekId)}</td>
+            <td class="py-3 px-3 font-semibold text-slate-800">${e.enrolledKg.toLocaleString()} kg</td>
+            <td class="py-3 pl-3">${badge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("enrollment-form").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      const farmerName = document.getElementById("farmerName").value.trim();
+      const origin = document.getElementById("farmOrigin").value;
+      const variety = document.getElementById("cropVariety").value;
+      const weekId = document.getElementById("targetWeek").value;
+      const enrolledKg = Number(document.getElementById("yieldKg").value);
+      const pricePerKg = Number(document.getElementById("pricePerKg").value);
+
+      const week = state.weeks.find(w => w.id === weekId);
+      const newTotal = getWeekEnrolledKg(weekId) + enrolledKg;
+      const status = newTotal > week.demandCapKg ? "Oversupply Flagged" : "Within Quota";
+
+      const newBatch = {
+        batchId: `CAB-${101 + state.enrollments.length}`,
+        farmerName,
+        origin,
+        variety,
+        weekId,
+        enrolledKg,
+        reservedKg: 0,
+        pricePerKg,
+        status
+      };
+
+      state.enrollments.unshift(newBatch);
+      saveState();
+      this.reset();
+      document.getElementById("yieldKg").value = 500;
+      document.getElementById("pricePerKg").value = 28;
+      renderAll();
+      showToast(`Registered ${enrolledKg} kg under ${newBatch.batchId} (${status}).`);
+    });
+
+    // =========================================================
+    // RENDER MARKETPLACE VIEW & RESERVATION MODAL
+    // =========================================================
+    function renderMarketplace() {
+      const filterWeek = document.getElementById("market-week-filter").value;
+      const listings = state.enrollments.filter(e => filterWeek === "ALL" || e.weekId === filterWeek);
+      const grid = document.getElementById("marketplace-grid");
+
+      grid.innerHTML = listings.map(item => {
+        const availableKg = item.enrolledKg - item.reservedKg;
+        const soldOut = availableKg <= 0;
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">${item.batchId}</span>
+                <span class="text-xs font-medium text-slate-500">${item.origin}</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 mt-2">${item.variety}</h3>
+              <p class="text-sm text-slate-600">Grower: <b>${item.farmerName}</b></p>
+              <p class="text-xs text-slate-500 mt-1">Harvest Window: ${getWeekLabel(item.weekId)}</p>
+
+              <div class="mt-4 pt-4 border-t border-slate-100 flex items-baseline justify-between">
+                <div>
+                  <span class="text-2xl font-bold text-emerald-700">₱${item.pricePerKg}</span>
+                  <span class="text-xs text-slate-500">/ kg</span>
+                </div>
+                <div class="text-right">
+                  <div class="text-sm font-semibold text-slate-800">${availableKg.toLocaleString()} kg</div>
+                  <div class="text-xs text-slate-500">Available of ${item.enrolledKg.toLocaleString()} kg</div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onclick="openReserveModal('${item.batchId}')"
+              ${soldOut ? "disabled" : ""}
+              class="mt-5 w-full py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                soldOut
+                  ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                  : "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+              }">
+              ${soldOut ? "Fully Reserved" : "Pre-Order Harvest Supply"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      const ordersBody = document.getElementById("orders-table-body");
+      ordersBody.innerHTML = state.orders.map(o => `
+        <tr>
+          <td class="py-3 pr-3 font-mono text-xs font-semibold text-slate-700">${o.orderId}</td>
+          <td class="py-3 px-3 font-medium text-slate-900">${o.buyerName}</td>
+          <td class="py-3 px-3 text-slate-600">${o.farmerName} (${o.batchId})</td>
+          <td class="py-3 px-3 text-xs text-slate-600">${getWeekLabel(o.weekId)}</td>
+          <td class="py-3 px-3 font-semibold text-slate-800">${o.qtyKg.toLocaleString()} kg</td>
+          <td class="py-3 px-3 font-semibold text-emerald-700">₱${o.totalPhp.toLocaleString()}</td>
+          <td class="py-3 pl-3">
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">${o.status}</span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openReserveModal(batchId) {
+      const batch = state.enrollments.find(e => e.batchId === batchId);
+      if (!batch) return;
+      const available = batch.enrolledKg - batch.reservedKg;
+
+      document.getElementById("modal-batch-id").value = batchId;
+      document.getElementById("modal-listing-info").textContent =
+        `${batch.variety} from ${batch.farmerName} • ₱${batch.pricePerKg}/kg (${getWeekLabel(batch.weekId)})`;
+      const qtyInput = document.getElementById("reserveQty");
+      qtyInput.max = available;
+      qtyInput.value = Math.min(200, available);
+      document.getElementById("modal-max-hint").textContent = `Maximum available pre-harvest stock: ${available.toLocaleString()} kg`;
+
+      const modal = document.getElementById("reserve-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeReserveModal() {
+      const modal = document.getElementById("reserve-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    document.getElementById("reserve-form").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      const batchId = document.getElementById("modal-batch-id").value;
+      const buyerName = document.getElementById("buyerName").value.trim();
+      const qtyKg = Number(document.getElementById("reserveQty").value);
+
+      const batch = state.enrollments.find(e => e.batchId === batchId);
+      const available = batch.enrolledKg - batch.reservedKg;
+      if (!batch || qtyKg > available || qtyKg <= 0) return;
+
+      batch.reservedKg += qtyKg;
+      state.orders.unshift({
+        orderId: `ORD-${501 + state.orders.length}`,
+        buyerName,
+        batchId: batch.batchId,
+        farmerName: batch.farmerName,
+        weekId: batch.weekId,
+        qtyKg,
+        totalPhp: qtyKg * batch.pricePerKg,
+        status: "Confirmed (Pre-Harvest)"
+      });
+
+      saveState();
+      closeReserveModal();
+      this.reset();
+      renderAll();
+      showToast(`Reserved ${qtyKg.toLocaleString()} kg from ${batch.farmerName}!`);
+    });
+
+    // =========================================================
+    // RENDER ADMIN / LGU MONITOR VIEW
+    // =========================================================
+    function renderAdminControls() {
+      const container = document.getElementById("admin-quota-controls");
+      container.innerHTML = state.weeks.map(w => {
+        const used = getWeekEnrolledKg(w.id);
+        const diff = w.demandCapKg - used;
+        return `
+          <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/60">
+            <h4 class="font-bold text-slate-900">${w.label}</h4>
+            <div class="mt-3 space-y-2 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-600">Current Enrolled Supply:</span>
+                <span class="font-bold text-slate-900">${used.toLocaleString()} kg</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Remaining Quota Buffer:</span>
+                <span class="font-bold ${diff < 0 ? 'text-red-600' : 'text-emerald-700'}">${diff.toLocaleString()} kg</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200 flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-600">Set Demand Cap (kg):</label>
+              <input type="number" step="100" min="500" value="${w.demandCapKg}"
+                onchange="updateWeekCap('${w.id}', this.value)"
+                class="w-32 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold" />
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateWeekCap(weekId, newCap) {
+      const week = state.weeks.find(w => w.id === weekId);
+      if (!week) return;
+      week.demandCapKg = Math.max(500, Number(newCap) || 500);
+      saveState();
+      renderAll();
+      showToast(`Updated ${weekId} demand cap to ${week.demandCapKg.toLocaleString()} kg.`);
+    }
+
+    // =========================================================
+    // INITIALIZE APP
+    // =========================================================
+    function renderAll() {
+      renderKPIs();
+      populateWeekDropdowns();
+      checkLiveQuota();
+      renderSchedules();
+      renderEnrolledTable();
+      renderMarketplace();
+      renderAdminControls();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
