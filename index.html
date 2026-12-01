@@ -454,11 +454,11 @@
     }
 
     /**
-     * Computes dynamic rate (₱/kg) and Farmer Market Priority based on area supply load:
-     * Formula: finalRatePhp = Math.max(crop.floorRatePhp, Math.round(crop.baseRatePhp * supplyMultiplier))
-     * - < 75% of area monthly cap: 1.00x Base Rate, Normal Queue (#3)
-     * - 75% to 100% of area cap: 0.88x (-12% volume rate, floor-protected), High Priority (#2)
-     * - > 100% (OVERSUPPLY): 0.76x (-24% rescue rate, floor-protected), #1 TOP PRIORITY in Market & KADIWA
+     * Computes dynamic rate (₱/kg) and Farmer Market Priority based on each vegetable's
+     * supply share against the selected municipality's monthly cap:
+     * - < 75% of cap: Standard Rate (100% base), Normal Queue
+     * - 75% to 100% of cap: -12% Volume Rate (protected above floor), High Priority (#2)
+     * - > 100% (OVERSUPPLY): -24% Rescue Rate (protected above floor), #1 TOP PRIORITY in Market & KADIWA
      */
     function calculateDynamicPricing(locationId, cropId, extraKg = 0) {
       const loc = state.locations.find(l => l.id === locationId);
@@ -588,6 +588,7 @@
     // VIEW 1: RENDER AREA OVERSUPPLY MONITOR & LIVE CROP RATES
     // =========================================================
     function renderDashboard() {
+      // 1. Location Oversupply Cards (Combined Area Supply Load)
       const locGrid = document.getElementById("location-cards-grid");
       locGrid.innerHTML = state.locations.map(loc => {
         const usedKg = getLocationTotalKg(loc.id);
@@ -650,6 +651,7 @@
         `;
       }).join("");
 
+      // 2. Live Vegetable Rate Table (Per-Crop Percentage in Selected Area)
       const selectedLocId = document.getElementById("rate-location-filter").value || state.locations[0].id;
       const tbody = document.getElementById("live-rates-tbody");
 
@@ -744,13 +746,14 @@
         </div>
         <p class="text-xs text-slate-600 pt-1">
           ${info.isOversupply
-            ? `💡 <b>${info.loc.name}</b> is over its monthly cap, so your batch gets <b>#1 Market Priority</b> and a floor-protected rate of <b>₱${info.finalRatePhp}/kg</b>.`
-            : `✅ Supply in <b>${info.loc.name}</b> is within normal range, so your rate is <b>₱${info.finalRatePhp}/kg</b>.`}
+            ? `💡 Because <b>${info.crop.name}</b> in <b>${info.loc.name}</b> exceeds the monthly cap, your rate adjusted from ₱${info.crop.baseRatePhp} to <b>₱${info.finalRatePhp}/kg</b>—and your harvest is placed <b>#1 at the top of the buyer queue</b> so it sells first!`
+            : `✅ <b>${info.crop.name}</b> supply in <b>${info.loc.name}</b> is within normal range, so you get the full standard rate of <b>₱${info.finalRatePhp}/kg</b>.`}
         </p>
       `;
     }
 
     function renderFarmerBatchesTable() {
+      // Sort batches by Priority Rank (1 = Top Priority first), then remaining volume
       const sorted = [...state.batches].sort((a, b) => {
         const pa = calculateDynamicPricing(a.locationId, a.cropId).priorityRank;
         const pb = calculateDynamicPricing(b.locationId, b.cropId).priorityRank;
@@ -823,6 +826,7 @@
     function renderMarketplace() {
       const filterLoc = document.getElementById("market-loc-filter").value;
 
+      // Sort by Farmer Market Priority (#1 Top Priority first!)
       const listings = state.batches
         .filter(b => filterLoc === "ALL" || b.locationId === filterLoc)
         .map(b => ({ batch: b, pricing: calculateDynamicPricing(b.locationId, b.cropId) }))
