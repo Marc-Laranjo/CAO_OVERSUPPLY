@@ -82,8 +82,6 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">Farmer-Protected Dynamic Pricing</span>
             <h3 class="text-lg font-bold text-slate-900 mt-2">Current Vegetable Rates (₱ per Kilo) &amp; Priority Tier</h3>
             <p class="text-sm text-slate-500">When supply in a location rises, the suggested rate adjusts slightly downward (never below the farmer floor price), and those farmers automatically get <strong>#1 Market Priority</strong>.</p>
-            <h3 class="text-lg font-bold text-slate-900 mt-2">Current Vegetable Rates (₱ per Kilo) &amp; Priority Tier</h3>
-            <p class="text-sm text-slate-500">When supply in a location rises, the suggested rate adjusts slightly downward (never below the farmer floor price), and those farmers automatically get <strong>#1 Market Priority</strong>.</p>
           </div>
           <select id="rate-location-filter" onchange="renderDashboard()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium bg-white">
             <!-- Populated by JS -->
@@ -105,7 +103,6 @@
                 <th class="py-3 px-3">Base Rate</th>
                 <th class="py-3 px-3">Current Adjusted Rate</th>
                 <th class="py-3 px-3">Protected Floor Price</th>
-                <th class="py-3 px-3">Area Supply Load</th>
                 <th class="py-3 px-3">Area Supply Load</th>
                 <th class="py-3 pl-3">Farmer Market Status</th>
               </tr>
@@ -467,7 +464,6 @@
       const loc = state.locations.find(l => l.id === locationId);
       const crop = state.crops.find(c => c.id === cropId);
       const totalSupply = getLocationTotalKg(locationId) + extraKg;
-      const totalSupply = getLocationTotalKg(locationId) + extraKg;
       const ratio = totalSupply / loc.monthlyCapKg;
       const pct = Math.round(ratio * 100);
 
@@ -677,7 +673,6 @@
               <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">Min ₱${crop.floorRatePhp} / kg</span>
             </td>
             <td class="py-3.5 px-3 text-xs font-semibold text-slate-700">${pricing.pct}% of ${pricing.loc.name} Cap</td>
-            <td class="py-3.5 px-3 text-xs font-semibold text-slate-700">${pricing.pct}% of ${pricing.loc.name} Cap</td>
             <td class="py-3.5 pl-3">
               <span class="px-2.5 py-1 text-xs font-bold rounded-full ${pricing.badgeClass}">${pricing.priorityLabel}</span>
             </td>
@@ -742,7 +737,6 @@
               Est. Net: ${totalProfit >= 0 ? '+' : '-'}₱${Math.abs(totalProfit).toLocaleString()}
             </div>
             <div class="text-slate-500">Area Load: ${info.pct}% of ${info.loc.monthlyCapKg.toLocaleString()} kg</div>
-            <div class="text-slate-500">Area Load: ${info.pct}% of ${info.loc.monthlyCapKg.toLocaleString()} kg</div>
           </div>
         </div>
         <div class="text-[11px] font-mono bg-white/80 px-2.5 py-1.5 rounded border border-slate-200 text-slate-700">
@@ -757,7 +751,6 @@
     }
 
     function renderFarmerBatchesTable() {
-      // Sort batches by Priority Rank (1 = Top Priority first), then remaining volume
       const sorted = [...state.batches].sort((a, b) => {
         const pa = calculateDynamicPricing(a.locationId, a.cropId).priorityRank;
         const pb = calculateDynamicPricing(b.locationId, b.cropId).priorityRank;
@@ -830,7 +823,6 @@
     function renderMarketplace() {
       const filterLoc = document.getElementById("market-loc-filter").value;
 
-      // Sort by Farmer Market Priority (#1 Top Priority first!)
       const listings = state.batches
         .filter(b => filterLoc === "ALL" || b.locationId === filterLoc)
         .map(b => ({ batch: b, pricing: calculateDynamicPricing(b.locationId, b.cropId) }))
@@ -852,7 +844,6 @@
 
               <h3 class="text-lg font-bold text-slate-900 mt-3">${pricing.crop.name}</h3>
               <p class="text-sm text-slate-700">Farmer: <b>${batch.farmerName}</b></p>
-              <p class="text-xs text-slate-500">Origin: <b>${pricing.loc.name}</b> (${pricing.pct}% area load)</p>
               <p class="text-xs text-slate-500">Origin: <b>${pricing.loc.name}</b> (${pricing.pct}% area load)</p>
 
               <div class="mt-4 pt-4 border-t border-slate-100 flex items-baseline justify-between">
@@ -1053,7 +1044,6 @@
       renderAdminControls();
     }
 
-    
     renderAll();
   </script>
 </body>
