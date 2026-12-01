@@ -582,7 +582,7 @@
     // VIEW 1: RENDER AREA OVERSUPPLY MONITOR & LIVE CROP RATES
     // =========================================================
     function renderDashboard() {
-      // 1. Location Oversupply Cards
+      // 1. Location Oversupply Cards (Combined Area Supply Load)
       const locGrid = document.getElementById("location-cards-grid");
       locGrid.innerHTML = state.locations.map(loc => {
         const usedKg = getLocationTotalKg(loc.id);
@@ -642,7 +642,7 @@
         `;
       }).join("");
 
-      // 2. Live Vegetable Rate Table for Selected Location
+      // 2. Live Vegetable Rate Table (Per-Crop Percentage in Selected Area)
       const selectedLocId = document.getElementById("rate-location-filter").value || state.locations[0].id;
       const tbody = document.getElementById("live-rates-tbody");
 
@@ -740,7 +740,6 @@
     }
 
     function renderFarmerBatchesTable() {
-      // Sort batches by Priority Rank (1 = Top Priority first), then remaining volume
       const sorted = [...state.batches].sort((a, b) => {
         const pa = calculateDynamicPricing(a.locationId, a.cropId).priorityRank;
         const pb = calculateDynamicPricing(b.locationId, b.cropId).priorityRank;
@@ -813,7 +812,6 @@
     function renderMarketplace() {
       const filterLoc = document.getElementById("market-loc-filter").value;
 
-      // Sort by Farmer Market Priority (#1 Top Priority first!)
       const listings = state.batches
         .filter(b => filterLoc === "ALL" || b.locationId === filterLoc)
         .map(b => ({ batch: b, pricing: calculateDynamicPricing(b.locationId, b.cropId) }))
