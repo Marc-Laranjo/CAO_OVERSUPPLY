@@ -82,6 +82,8 @@
             <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">Farmer-Protected Dynamic Pricing</span>
             <h3 class="text-lg font-bold text-slate-900 mt-2">Current Vegetable Rates (₱ per Kilo) &amp; Priority Tier</h3>
             <p class="text-sm text-slate-500">When supply in a location rises, the suggested rate adjusts slightly downward (never below the farmer floor price), and those farmers automatically get <strong>#1 Market Priority</strong>.</p>
+            <h3 class="text-lg font-bold text-slate-900 mt-2">Current Vegetable Rates (₱ per Kilo) &amp; Priority Tier</h3>
+            <p class="text-sm text-slate-500">When supply in a location rises, the suggested rate adjusts slightly downward (never below the farmer floor price), and those farmers automatically get <strong>#1 Market Priority</strong>.</p>
           </div>
           <select id="rate-location-filter" onchange="renderDashboard()" class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium bg-white">
             <!-- Populated by JS -->
@@ -103,6 +105,7 @@
                 <th class="py-3 px-3">Base Rate</th>
                 <th class="py-3 px-3">Current Adjusted Rate</th>
                 <th class="py-3 px-3">Protected Floor Price</th>
+                <th class="py-3 px-3">Area Supply Load</th>
                 <th class="py-3 px-3">Area Supply Load</th>
                 <th class="py-3 pl-3">Farmer Market Status</th>
               </tr>
@@ -454,15 +457,16 @@
     }
 
     /**
-     * Computes dynamic rate (₱/kg) and Farmer Market Priority based on each vegetable's
-     * supply share against the selected municipality's monthly cap:
-     * - < 75% of cap: Standard Rate (100% base), Normal Queue
-     * - 75% to 100% of cap: -12% Volume Rate (protected above floor), High Priority (#2)
-     * - > 100% (OVERSUPPLY): -24% Rescue Rate (protected above floor), #1 TOP PRIORITY in Market & KADIWA
+     * Computes dynamic rate (₱/kg) and Farmer Market Priority based on area supply load:
+     * Formula: finalRatePhp = Math.max(crop.floorRatePhp, Math.round(crop.baseRatePhp * supplyMultiplier))
+     * - < 75% of area monthly cap: 1.00x Base Rate, Normal Queue (#3)
+     * - 75% to 100% of area cap: 0.88x (-12% volume rate, floor-protected), High Priority (#2)
+     * - > 100% (OVERSUPPLY): 0.76x (-24% rescue rate, floor-protected), #1 TOP PRIORITY in Market & KADIWA
      */
     function calculateDynamicPricing(locationId, cropId, extraKg = 0) {
       const loc = state.locations.find(l => l.id === locationId);
       const crop = state.crops.find(c => c.id === cropId);
+      const totalSupply = getLocationTotalKg(locationId) + extraKg;
       const totalSupply = getLocationTotalKg(locationId) + extraKg;
       const ratio = totalSupply / loc.monthlyCapKg;
       const pct = Math.round(ratio * 100);
@@ -588,7 +592,6 @@
     // VIEW 1: RENDER AREA OVERSUPPLY MONITOR & LIVE CROP RATES
     // =========================================================
     function renderDashboard() {
-      // 1. Location Oversupply Cards (Combined Area Supply Load)
       const locGrid = document.getElementById("location-cards-grid");
       locGrid.innerHTML = state.locations.map(loc => {
         const usedKg = getLocationTotalKg(loc.id);
@@ -651,7 +654,6 @@
         `;
       }).join("");
 
-      // 2. Live Vegetable Rate Table (Per-Crop Percentage in Selected Area)
       const selectedLocId = document.getElementById("rate-location-filter").value || state.locations[0].id;
       const tbody = document.getElementById("live-rates-tbody");
 
@@ -674,6 +676,7 @@
             <td class="py-3.5 px-3">
               <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">Min ₱${crop.floorRatePhp} / kg</span>
             </td>
+            <td class="py-3.5 px-3 text-xs font-semibold text-slate-700">${pricing.pct}% of ${pricing.loc.name} Cap</td>
             <td class="py-3.5 px-3 text-xs font-semibold text-slate-700">${pricing.pct}% of ${pricing.loc.name} Cap</td>
             <td class="py-3.5 pl-3">
               <span class="px-2.5 py-1 text-xs font-bold rounded-full ${pricing.badgeClass}">${pricing.priorityLabel}</span>
@@ -739,6 +742,7 @@
               Est. Net: ${totalProfit >= 0 ? '+' : '-'}₱${Math.abs(totalProfit).toLocaleString()}
             </div>
             <div class="text-slate-500">Area Load: ${info.pct}% of ${info.loc.monthlyCapKg.toLocaleString()} kg</div>
+            <div class="text-slate-500">Area Load: ${info.pct}% of ${info.loc.monthlyCapKg.toLocaleString()} kg</div>
           </div>
         </div>
         <div class="text-[11px] font-mono bg-white/80 px-2.5 py-1.5 rounded border border-slate-200 text-slate-700">
@@ -746,8 +750,8 @@
         </div>
         <p class="text-xs text-slate-600 pt-1">
           ${info.isOversupply
-            ? `💡 Because <b>${info.crop.name}</b> in <b>${info.loc.name}</b> exceeds the monthly cap, your rate adjusted from ₱${info.crop.baseRatePhp} to <b>₱${info.finalRatePhp}/kg</b>—and your harvest is placed <b>#1 at the top of the buyer queue</b> so it sells first!`
-            : `✅ <b>${info.crop.name}</b> supply in <b>${info.loc.name}</b> is within normal range, so you get the full standard rate of <b>₱${info.finalRatePhp}/kg</b>.`}
+            ? `💡 <b>${info.loc.name}</b> is over its monthly cap, so your batch gets <b>#1 Market Priority</b> and a floor-protected rate of <b>₱${info.finalRatePhp}/kg</b>.`
+            : `✅ Supply in <b>${info.loc.name}</b> is within normal range, so your rate is <b>₱${info.finalRatePhp}/kg</b>.`}
         </p>
       `;
     }
@@ -848,6 +852,7 @@
 
               <h3 class="text-lg font-bold text-slate-900 mt-3">${pricing.crop.name}</h3>
               <p class="text-sm text-slate-700">Farmer: <b>${batch.farmerName}</b></p>
+              <p class="text-xs text-slate-500">Origin: <b>${pricing.loc.name}</b> (${pricing.pct}% area load)</p>
               <p class="text-xs text-slate-500">Origin: <b>${pricing.loc.name}</b> (${pricing.pct}% area load)</p>
 
               <div class="mt-4 pt-4 border-t border-slate-100 flex items-baseline justify-between">
